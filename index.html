@@ -694,7 +694,7 @@ function meView(add){const u=S.user,mine=S.items.filter(i=>i.reviews.some(r=>r.m
   sec('My Contribution List',Object.keys(S.owned||{}).length,el('div',null,btn('Add things I own or visited',()=>go({tab:'contrib'}),'wfull gap'),mineRows())),
   sec('My Reviews',mine.length,el('div',null,items(mine,'No reviews yet.'))),sec('My Votes',voted.length,el('div',null,items(voted,'No votes yet.'))),
   sec('Saved Products',saved.length,el('div',null,items(saved,'Nothing saved yet.'))),
-  sec('Saved Comparisons',(S.comparisons||[]).length,el('div',null,(S.comparisons||[]).length?S.comparisons.map(c=>btn(byId(c).map(i=>i.name).join(' vs '),()=>{V.cmp=[...c];go({tab:'compare'})},'wfull gap')):txt('Save one from the Compare tab.','m'))),
+  sec('Saved Comparisons',(S.comparisons||[]).length,el('div',null,(S.comparisons||[]).length?S.comparisons.map(c=>btn(byId(c).map(i=>i.name).join(' · '),()=>{V.cmp=[...c];go({tab:'compare'})},'wfull gap')):txt('Save one from the Compare tab.','m'))),
   sec('Browsing History',hist.length,el('div',null,items(hist,'Nothing yet.'))),
   live()&&sec('Invite friends',null,invite()),
   btn('Personal preferences',()=>go({tab:'prefs'}),'wfull gap'),
@@ -772,7 +772,7 @@ function voteView(add){
   add(card,ynButtons(i,go1),el('div',{className:'row'},btn('Skip',()=>{YN.skip[i.id]=1;draw()}),btn('Details',()=>open(i))))}
  if(last&&myv(last))add(el('div',{className:'card'},el('b',{textContent:'You voted '+(myv(last)===1?'Yay':'Nay')+' on '+last.name}),live()&&last.sid&&tally(last).t>0&&txt(tally(last).p+'% Yay from '+tally(last).t+' vote'+(tally(last).t===1?'':'s'),'m'),el('div',{className:'row'},btn('Undo',()=>{YN.last=null;unvote(last)}),btn('Share card',()=>shareItem(last)))));
  const k=S.streak;if(k&&k.n>1&&Date.now()-new Date(k.d+'T00:00')<1728e5)add(txt('🔥 '+k.n+'-day voting streak','m center'));
- if(V.note)add(txt(V.note,'warn'));add(txt(live()?'Early test: votes are counted on our server. Product battles and community polls are not built yet.':'Test version: votes are saved on this device only. Most loved, most debated, battles and community polls switch on with the online server.','m'))}
+ if(V.note)add(txt(V.note,'warn'));add(txt(live()?'Early test: votes are counted on our server. Community polls are not built yet.':'Test version: votes are saved on this device only. Most loved, most debated and community polls switch on with the online server.','m'))}
 /* share card drawn on the phone */
 shareItem=async i=>{const c=el('canvas',{width:1080,height:1350}),x=c.getContext('2d'),logo=new Image();logo.src=LOGO;await logo.decode();
  const t=(s,y,f,col)=>{x.fillStyle=col||'#fff';let z=f;do{x.font='bold '+z+'px -apple-system,system-ui,sans-serif';z-=2}while(x.measureText(s).width>980&&z>24);x.textAlign='center';x.fillText(s,540,y)};
@@ -822,6 +822,85 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  const box=b.closest('form,.card,main');if(!box||!/^(Post|Create account|Save update|Add update|Ask|Submit)/i.test(b.textContent))return;
  if([...box.querySelectorAll('textarea,input[aria-label="Public username"],input[aria-label="First name"]')].some(x=>RUDE(x.value))){e.preventDefault();e.stopImmediatePropagation();
   let m=box.querySelector('.rude');if(!m){m=txt(NOPE,'warn rude');b.after(m)}}},true);
+/* Amendment: no competitions. Independent discovery sections, comparison by the shopper's own priorities. */
+const MINV=5;
+const seen2=()=>S.items.filter(i=>visible(i)&&!restricted(i.c,i.s));
+const nrev=i=>rated(i).length;
+const shown=(l,n=10)=>l.slice(0,n);
+collections=()=>{const vis=seen2(),out=[],by=(l,f)=>l.sort((a,b)=>f(b)-f(a)),prods=vis.filter(i=>!isLoc(i));
+ out.push(...shelf('Discover Something New','A new mix every day. Not a ranking.',mix()));
+ const cats=new Set([...((S.prefs||{}).cats||[]),...byId([...Object.keys(S.rank),...(S.recent||[])]).map(i=>i.c)]);
+ out.push(...shelf('For You','From categories you picked, viewed or voted on.',shown(prods.filter(i=>cats.has(i.c)&&!myv(i)).sort((a,b)=>daily('y'+a.id)-daily('y'+b.id)))));
+ const loved=prods.filter(i=>tally(i).t>=MINV&&tally(i).p>=70);
+ out.push(...shelf('Hidden Gems','Well liked, with only a few votes so far (5 to 25).',shown(by(loved.filter(i=>tally(i).t<=25),i=>tally(i).p))));
+ out.push(...shelf('Most Loved','At least 70% Yay from 5 or more votes.',shown(by(loved.slice(),i=>tally(i).p*1000+tally(i).t))));
+ out.push(...shelf('Most Discussed','Products with the most member reviews.',shown(by(prods.filter(i=>nrev(i)),nrev))));
+ out.push(...shelf('Recently Added','',vis.filter(i=>/^u\d/.test(i.id)).slice(-10).reverse()));
+ const rec=i=>rated(i).filter(r=>r.worth).length;
+ out.push(...shelf('Community Recommendations','3 or more reviewers said yay.',shown(by(prods.filter(i=>rec(i)>=3),rec))));
+ /* budget */
+ const max=S.budget||50,fit=prods.filter(i=>+i.price>0&&+i.price<=max&&(rec(i)||(tally(i).t&&tally(i).p>=50)));
+ const sel=el('select',{ariaLabel:'Your budget',onchange:()=>{S.budget=+sel.value;save();draw()}},[10,25,50,100,250,500].map(v=>el('option',{value:v,textContent:'Under $'+v,selected:v===max})));
+ out.push(h2('Best Finds Within Your Budget'),sel,fit.length?el('div',{className:'shelf'},shown(by(fit,i=>rec(i)+tally(i).y)).map(mini)):txt('Nothing with a reported price and a positive vote or review in this budget yet.','m'));
+ if(!areaName())out.push(h2('Local Discovery'),txt('Choose your location under “Find favorites near you” to see places around you.','m'));
+ out.push(...shelf('Seasonal picks','Chosen by Yay or Nay for the time of year. Not ratings.',fromSubs(PICKS[SEASON()])));
+ out.push(...shelf('Everyday essentials','Chosen by Yay or Nay to get reviews started. Not ratings.',fromSubs(PICKS['Everyday essentials'])));
+ if(!loved.length)out.push(txt('Hidden Gems and Most Loved appear once real votes come in.','m center'));
+ return out};
+/* live: bring in the listings other members voted on or reviewed, so the sections above are not empty */
+let pulsed=0;
+async function loadPulse(){if(!live()||!session||Date.now()-pulsed<60000)return;pulsed=Date.now();
+ try{const[v,r]=await Promise.all([get('/rest/v1/item_votes?select=item_id&total=gt.0&order=total.desc&limit=60'),get('/rest/v1/review_feed?select=item_id&order=created_at.desc&limit=60')]);
+  const ids=[...new Set([...v,...r].map(x=>x.item_id))];if(!ids.length)return;
+  const rows=await get('/rest/v1/items?select=category,subcategory&removed_at=is.null&id=in.('+ids.join(',')+')');
+  for(const k of[...new Set(rows.map(x=>x.category+'|'+x.subcategory))].slice(0,30))await sync(...k.split('|'))}catch(e){}}
+/* comparison */
+const PROS=['Tough / durable','Good value','Great service'];
+const critAvg=(i,k)=>{const a=rated(i).map(r=>crit(r,k)).filter(Boolean);return{n:a.length,v:avg(a)}};
+const owners=i=>{const a=rated(i).filter(r=>r.owned||owned(i)&&r.mine).map(r=>r.stars);return{n:a.length,v:avg(a)}};
+const tagList=(i,pro)=>tags(i).filter(t=>PROS.includes(t)===pro).slice(0,3).join(', ');
+function guide(a,k){const short=i=>i.name;
+ if(k==='Price'){const p=a.filter(i=>+i.price>0);if(p.length<a.length)return'Price: not every item has a reported price yet.';const s=[...p].sort((x,y)=>x.price-y.price);return +s[0].price===+s[1].price?'Price: about the same for the lowest priced.':'Price: '+short(s[0])+' has the lowest reported price ($'+s[0].price+').'}
+ const get1=k==='Community verdict'?i=>{const t=tally(i);return{n:t.t,v:t.p}}:k==='Owner satisfaction'?owners:i=>critAvg(i,k);
+ const d=a.filter(i=>criteria(i.c,i.s).includes(k)||k==='Community verdict'||k==='Owner satisfaction').map(i=>({i,...get1(i)}));
+ if(d.length<2||d.some(x=>x.n<MINV))return k+': not enough data yet (each item needs '+MINV+').';
+ d.sort((x,y)=>y.v-x.v);const pct=k==='Community verdict';
+ if(d[0].v-d[1].v<(pct?5:.3))return k+': '+short(d[0].i)+' and '+short(d[1].i)+' are about the same.';
+ const f=x=>pct?x.v+'% Yay, '+x.n+' votes':x.v.toFixed(1)+' / 5, '+x.n+' ratings';
+ return'If '+k.toLowerCase()+' matters most, '+short(d[0].i)+' may suit you better ('+f(d[0])+').'}
+compareView=add=>{const a=byId(V.cmp);a.forEach(i=>sync(i.c,i.s));add(h2('Compare'),txt('See how each one fits you. You decide.','m'));
+ if(a.length<2)return add(txt('Tap “+ Compare” on 2 or 3 items, then come back here.'),a.map(i=>btn('Remove '+i.name,()=>toggleCmp(i.id))),btn('Browse categories',home,'buy'));
+ const all=[...new Set(a.flatMap(i=>criteria(i.c,i.s)))],opts=[...new Set(['Price','Community verdict','Owner satisfaction',...all])],pr=S.prio||[];
+ add(el('b',{textContent:'What matters to you?'}),el('div',{className:'chips'},opts.map(k=>btn(k,()=>{S.prio=pr.includes(k)?pr.filter(x=>x!==k):[...pr,k];save();draw()},pr.includes(k)?'on':''))));
+ const mineP=pr.filter(k=>opts.includes(k));
+ if(mineP.length)add(el('div',{className:'card'},el('b',{textContent:'For your priorities'}),mineP.map(k=>txt(guide(a,k)))));
+ const nd='No data',one=x=>x.n?x.v.toFixed(1)+' / 5 ('+x.n+')':nd;
+ const rows=[['Reported price',i=>i.price?'$'+i.price:nd],['Community verdict',i=>{const t=tally(i);return t.t?t.p+'% Yay ('+t.t+')':'No votes yet'}],
+  ['Member score',i=>score(i)??nd],['Confidence',i=>conf(nrev(i))],['Owner satisfaction',i=>one(owners(i))],
+  ...all.map(k=>[k,i=>criteria(i.c,i.s).includes(k)?one(critAvg(i,k)):'Does not apply']),
+  ['Advantages members tagged',i=>tagList(i,true)||nd],['Drawbacks members tagged',i=>tagList(i,false)||nd],
+  ...['Specifications','Materials','Features','Intended use','Retailers'].map(k=>[k,()=>'Not yet verified']),
+  ['Your vote',i=>myv(i)===1?'Yay':myv(i)===-1?'Nay':'Not voted']];
+ add(el('div',{className:'wide'},el('table',null,el('tr',null,el('th'),a.map(i=>el('th',{textContent:i.name}))),rows.map(([l,f])=>el('tr',null,el('th',{textContent:l}),a.map(i=>el('td',{textContent:f(i)})))))),
+  txt('A lower Yay percentage does not by itself make a product worse. Price, purpose and your needs matter.','m'),
+  btn('Save comparison',()=>{if(!member())return join();const k=[...V.cmp].sort().join();S.comparisons=S.comparisons||[];if(!S.comparisons.some(c=>[...c].sort().join()===k))S.comparisons.push([...V.cmp]);save();V.note='Saved to My Account.';draw()},'buy'),V.note&&txt(V.note),
+  btn('Clear comparison',()=>{V.cmp=[];draw()}))};
+const pulseDraw=draw;
+draw=()=>{pulseDraw();if(V.tab==='home'&&!V.c&&!V.q)loadPulse()};
+
+/* Password help: live length/match feedback and a show-password box */
+const baseForm=form;
+form=function(fields,label,run){const f=baseForm(fields,label,run);
+ const pw=fields.filter(x=>x&&x.tagName==='INPUT'&&x.autocomplete==='new-password');
+ if(pw.length!==2)return f;const [a,b]=pw;
+ a.name='new-password';b.name='confirm-password';
+ pw.forEach(x=>{x.setAttribute('passwordrules','minlength: 10;');x.autocapitalize='none';x.setAttribute('autocorrect','off');x.spellcheck=false});
+ const hint=txt('Use at least 10 characters.','m');hint.id='pwhint';hint.setAttribute('aria-live','polite');
+ const box=el('input',{type:'checkbox',onchange:()=>pw.forEach(x=>x.type=box.checked?'text':'password')});
+ const check=()=>{const n=a.value.length;hint.textContent=!n?'Use at least 10 characters.':n<10?(10-n)+' more character'+(10-n>1?'s':'')+' needed.':!b.value?'Long enough. Now type it again.':a.value===b.value?'✓ Passwords match.':'Passwords do not match yet.'};
+ pw.forEach(x=>{x.addEventListener('input',check);x.addEventListener('change',check)});
+ b.after(hint,el('label',{className:'check'},box,el('span',{textContent:'Show password'})));
+ return f};
 loadCustom();setTheme();splash();V.max=(S.prefs||{}).budget||'';
 {const a=new URLSearchParams(location.hash.slice(1));V.ref=(a.get('ref')||'').slice(0,20);V.link=a.get('item')||'';if(V.ref||V.link)history.replaceState(null,'',location.pathname+location.search)}if(live())resume().then(loadTrending);else draw();
 </script></body></html>
