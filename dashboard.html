@@ -1,0 +1,69 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Yay or Nay private dashboard</title><style>
+body{font:16px system-ui,sans-serif;background:#0B0B0B;color:#fff;margin:0 auto;padding:16px;max-width:760px}
+h1{color:#FF8500;font-size:22px}h2{font-size:18px;margin-top:28px}
+input,textarea,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #555;background:#1C1C1C;color:#fff;box-sizing:border-box;width:100%;margin:4px 0}
+button{background:#FF8500;color:#0B0B0B;font-weight:700;border:0;min-height:44px;cursor:pointer}
+.card{background:#1C1C1C;border-radius:10px;padding:12px;margin:8px 0}.m{color:#bbb;font-size:14px}table{width:100%;border-collapse:collapse}td{padding:6px 0;border-bottom:1px solid #333}td+td{text-align:right}
+</style></head><body><h1>Yay or Nay private dashboard</h1><p id="msg" role="status"></p><main id="app"></main>
+<script>
+const $=(t,p,...k)=>{const e=Object.assign(document.createElement(t),p||{});e.append(...k.flat());return e};
+const field=(label,type,value)=>$('input',{type:type||'text',placeholder:label,ariaLabel:label,value:value||''});
+let cfg={url:'https://pdhgngiyhigqpaaoclpx.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBkaGduZ2l5aGlncXBhYW9jbHB4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzMDYyNzEsImV4cCI6MjExMzg4MjI3MX0.c5AahgHBC8dFMDVmzXL3fiMj2so1PjkHs7IdUBtX5ew'},token='';try{cfg=JSON.parse(localStorage.getItem('yaynay-admin'))||cfg}catch(e){}
+const say=t=>msg.textContent=t;
+async function api(path,body,method,extra){const r=await fetch(cfg.url+path,{method:method||'POST',headers:{apikey:cfg.key,Authorization:'Bearer '+(token||cfg.key),'Content-Type':'application/json',...extra},body:method==='GET'?undefined:JSON.stringify(body||{})});
+ const t=await r.text(),d=t?JSON.parse(t):null;if(!r.ok)throw new Error((d&&(d.message||d.msg||d.error_description))||'Request failed');return d}
+const run=f=>async()=>{say('');try{await f()}catch(e){say(e.message)}};
+function login(){const u=field('Supabase project URL','url',cfg.url),k=field('Public anon key (never the service key)','text',cfg.key),m=field('Email','email'),p=field('Password','password');
+ app.replaceChildren(u,k,m,p,$('button',{textContent:'Sign in',onclick:run(async()=>{cfg={url:u.value.trim().replace(/\/+$/,''),key:k.value.trim()};
+  if(!/^https:\/\//.test(cfg.url))throw new Error('The project URL must start with https://');
+  if(cfg.key.startsWith('sb_secret_')||/service_role/.test(atob((cfg.key.split('.')[1]||'').replace(/-/g,'+').replace(/_/g,'/'))))throw new Error('That is a secret key. Use the public anon key.');
+  try{localStorage.setItem('yaynay-admin',JSON.stringify(cfg))}catch(e){}
+  token='';token=(await api('/auth/v1/token?grant_type=password',{email:m.value.trim(),password:p.value})).access_token;await show()})}))}
+const money=c=>(c<0?'-$':'$')+(Math.abs(c)/100).toFixed(2);
+function parseCSV(t){const rows=t.trim().split(/\r?\n/).map(l=>l.split(',').map(x=>x.trim()));const head=rows.shift().map(x=>x.toLowerCase());
+ for(const h of ['kind','source','ref','status','amount','date'])if(!head.includes(h))throw new Error('Missing column: '+h);
+ return rows.map(r=>{const o=Object.fromEntries(head.map((h,i)=>[h,r[i]||'']));return{kind:o.kind,source:o.source,ref:o.ref,status:o.status,cents:/^\d+(\.\d{1,2})?$/.test(o.amount)?Math.round(o.amount*100):'bad',day:o.date}})}
+async function show(){const [s,reports,flags]=await Promise.all([api('/rest/v1/rpc/admin_summary'),api('/rest/v1/rpc/admin_reports'),api('/rest/v1/rpc/admin_flags')]);
+ const table=a=>$('table',null,a.map(([l,v])=>$('tr',null,$('td',{textContent:l}),$('td',{textContent:v==null?'No data':String(v)}))));
+ const name=field('Username'),csv=$('textarea',{rows:5,ariaLabel:'Payout CSV',placeholder:'kind,source,ref,status,amount,date\naffiliate,amazon,ORDER123,pending,1.50,2027-01-15'}),file=field('CSV file','file');file.accept='.csv';
+ file.onchange=async()=>{if(file.files[0])csv.value=await file.files[0].text()};
+ app.replaceChildren(
+  $('h2',{textContent:'Members'}),table([['Registered',s.registered],['Verified',s.verified],['Active, 7 days',s.active_7_days],['Active, 30 days',s.active_30_days],['Wrote a review',s.reviewers],['Reviews',s.reviews],['Joined by referral',s.joined_by_referral],['Store and map link clicks',s.link_clicks]]),
+  $('h2',{textContent:'Money from imported reports'}),table([['Paid to you',money(s.paid_revenue_cents)],['Waiting, not cash yet',money(s.waiting_revenue_cents)],['Expenses paid',money(s.paid_expense_cents)],['Net',money(s.net_cents)],['Net per verified member',s.net_cents_per_verified_member==null?null:money(s.net_cents_per_verified_member)]]),
+  $('h2',{textContent:'Import a payout or expense report'}),$('p',{className:'m',textContent:'kind: affiliate, subscription, sponsor or expense. status: pending, approved, paid or reversed. Dates as YYYY-MM-DD. No commas inside values.'}),file,csv,
+  $('button',{textContent:'Import',onclick:run(async()=>{const r=await api('/rest/v1/rpc/admin_import',{data:parseCSV(csv.value)});await show();say(`${r.added} added, ${r.updated} updated, ${r.duplicates} duplicates, ${r.rejected} rejected.`+(r.amount_differs.length?' Check these, amount differs: '+r.amount_differs.join(', '):''))})}),
+  $('h2',{textContent:'Reported reviews ('+reports.length+')'}),
+  ...reports.map(r=>$('div',{className:'card'},$('b',{textContent:r.item+' · '+r.username}),$('p',{textContent:r.body}),$('p',{className:'m',textContent:r.reports+' report(s): '+r.reasons}),
+   ...[['Hide review',true],['Keep review',false]].map(([l,h])=>$('button',{textContent:l,onclick:run(async()=>{await api('/rest/v1/rpc/admin_moderate',{review:r.review_id,hide:h});await show()})})))),
+  $('h2',{textContent:'Unusual review bursts, last 24 hours'}),flags.length?table(flags.map(f=>[f.item,f.reviews_24h+' reviews, '+f.from_new_accounts+' from new accounts'])):$('p',{className:'m',textContent:'None.'}),
+  $('h2',{textContent:'Suspend or restore a member'}),name,...[['Suspend',true],['Restore',false]].map(([l,x])=>$('button',{textContent:l,onclick:run(async()=>{say(await api('/rest/v1/rpc/admin_suspend',{member:name.value.trim(),stop:x})?l+' done.':'No member with that username.')})})),
+  $('h2',{textContent:'Most requested'}),s.top_requests.length?table(s.top_requests.map(d=>[d.term,d.members])):$('p',{className:'m',textContent:'No requests yet.'}),
+  ...(await listingTools()),
+  $('button',{textContent:'Sign out',onclick:()=>{token='';login()}}))}
+const FIELDS=[['description','About the business'],['address','Street address'],['postal_code','ZIP code'],['hours','Hours'],['phone','Phone'],['website','Website (https://…)'],['offerings','Products and services'],['price_range','Price range']];
+async function listingTools(){
+ const [log,claims,ads]=await Promise.all([api('/rest/v1/rpc/admin_log'),api('/rest/v1/business_claims?status=eq.pending&select=id,note,item_id',null,'GET'),api('/rest/v1/sponsored_placements?select=id,item_id,target_type,target_value,starts,ends,approved&order=id.desc',null,'GET')]);
+ const find=field('Search a listing by name'),out=$('div'),
+  search=run(async()=>{const t=find.value.trim().replace(/[*%(),]/g,' ');if(t.length<2)return say('Type at least 2 letters.');
+   const rows=await api('/rest/v1/items?select=id,name,category,subcategory,city,state,removed_at&name=ilike.*'+encodeURIComponent(t)+'*&limit=15',null,'GET');
+   out.replaceChildren(...(rows.length?rows.map(card):[$('p',{className:'m',textContent:'Not on the server yet. A listing appears here after someone votes on it or reviews it, or after the built-in catalog includes it.'})]))});
+ const card=i=>{const box=$('div');return $('div',{className:'card'},$('b',{textContent:'#'+i.id+' '+i.name+(i.removed_at?' (removed)':'')}),$('p',{className:'m',textContent:[i.category,i.subcategory,i.city,i.state].filter(Boolean).join(' · ')}),
+  $('button',{textContent:i.removed_at?'Restore listing':'Remove listing',onclick:run(async()=>{if(!i.removed_at&&!confirm('Remove '+i.name+'? You can restore it later.'))return;await api('/rest/v1/rpc/admin_remove_item',{item:i.id,remove:!i.removed_at});i.removed_at=i.removed_at?null:'now';await search()})}),
+  $('button',{textContent:'Edit business details',onclick:run(async()=>{const [p={}]=await api('/rest/v1/business_profiles?item_id=eq.'+i.id,null,'GET'),f=FIELDS.map(([k,l])=>[k,field(l,'text',p[k])]);
+    box.replaceChildren(...f.map(x=>x[1]),$('button',{textContent:'Save details',onclick:run(async()=>{const row={item_id:i.id,updated_at:new Date().toISOString()};f.forEach(([k,n])=>row[k]=n.value.trim()||null);
+      await api('/rest/v1/business_profiles?on_conflict=item_id',row,'POST',{Prefer:'resolution=merge-duplicates'});say('Saved.')})}))})}),box)};
+ const item=field('Listing number (the # shown in search)','number'),where=field('City, ZIP, state or country to target'),kind=$('select',{ariaLabel:'Target type'},['city','zip','state','country','county','category','subcategory'].map(k=>$('option',{textContent:k}))),
+  from=field('Start date','date'),to=field('End date','date'),fee=field('Fee in dollars (negotiable)','number');kind.style.width='100%';kind.style.padding='10px';
+ const h=t=>$('h2',{textContent:t}),none=t=>$('p',{className:'m',textContent:t});
+ return [h('Listings'),find,$('button',{textContent:'Search',onclick:search}),out,
+  h('Sponsored ads'),none('Ads are stored here but the app does not display them yet. Nothing is charged.'),item,kind,where,from,to,fee,
+  $('button',{textContent:'Save ad as approved',onclick:run(async()=>{if(!item.value||!where.value.trim()||!from.value||!to.value||!(+fee.value>=0)||fee.value==='')return say('Fill in every ad field.');
+    const [r]=await api('/rest/v1/sponsored_placements?select=id',{item_id:+item.value,target_type:kind.value,target_value:where.value.trim(),starts:from.value,ends:to.value,approved:true},'POST',{Prefer:'return=representation'});
+    await api('/rest/v1/sponsor_fees',{placement_id:r.id,cents:Math.round(fee.value*100)});await show();say('Ad saved.')})}),
+  ...ads.map(a=>$('div',{className:'card'},$('p',{textContent:'#'+a.item_id+' · '+a.target_type+': '+a.target_value+' · '+a.starts+' to '+a.ends+(a.approved?'':' · off')}),
+    $('button',{textContent:a.approved?'Turn off':'Turn on',onclick:run(async()=>{await api('/rest/v1/sponsored_placements?id=eq.'+a.id,{approved:!a.approved},'PATCH');await show()})}))),
+  h('Business ownership requests'),...(claims.length?claims.map(c=>$('div',{className:'card'},$('p',{textContent:'Listing #'+c.item_id+': '+(c.note||'no note')}),...[['Approve','approved'],['Reject','rejected']].map(([l,v])=>$('button',{textContent:l,onclick:run(async()=>{await api('/rest/v1/business_claims?id=eq.'+c.id,{status:v},'PATCH');await show()})})))):[none('None.')]),
+  h('Recent staff actions'),...(log.length?log.slice(0,15).map(l=>none(new Date(l.created_at).toLocaleString()+' · '+l.action+' · '+l.target)):[none('None.')])]}
+login();
+</script></body></html>
