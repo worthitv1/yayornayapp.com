@@ -890,7 +890,13 @@ draw=()=>{pulseDraw();if(V.tab==='home'&&!V.c&&!V.q)loadPulse()};
 
 /* Password help: live length/match feedback and a show-password box */
 const baseForm=form;
-form=function(fields,label,run){const f=baseForm(fields,label,run);
+form=function(fields,label,run){
+ /* phones autofill the email into a "username" box, so call it a nickname and mark the email as the sign-in name */
+ const nick=fields.find(x=>x&&x.autocomplete==='username');
+ if(nick){nick.autocomplete='off';nick.name='nickname';nick.placeholder=nick.ariaLabel='Nickname others will see (not your email)';
+  const mail=fields.find(x=>x&&x.type==='email');if(mail){mail.autocomplete='username';mail.name='email'}
+  const inner=run;run=async()=>{const m=await inner();return m&&m.startsWith('Username:')?'Nickname: 3 to 20 letters, numbers or _. No spaces, and not your email.':m}}
+ const f=baseForm(fields,label,run);
  const pw=fields.filter(x=>x&&x.tagName==='INPUT'&&x.autocomplete==='new-password');
  if(pw.length!==2)return f;const [a,b]=pw;
  a.name='new-password';b.name='confirm-password';
