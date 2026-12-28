@@ -40,6 +40,7 @@ nav button{flex:1;background:none;border:0;font-size:14px}nav button.sel{color:v
 .biz .bizrow{display:flex;flex-direction:column;margin:8px 0}.biz .bizrow .m{margin:0}.biz button{margin:4px 6px 0 0}.nearcard summary{padding:8px 0;cursor:pointer}.nearcard details input{width:100%;margin-top:8px}
 .nearcard>input,.nearcard>select{width:100%;margin-top:8px}
 .nearrow{display:flex;align-items:center;gap:10px}.nearrow>select,.nearrow>input{flex:1;min-width:0}.nearrow .nearpic{flex:0 0 52px;height:52px;font-size:28px}.nearcard details input,.nearcard details select{width:100%;margin-top:8px}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.duo h2{font-size:clamp(15px,4.6vw,18px);white-space:nowrap}.duo .mini .pic{height:58px;font-size:32px}.duo .stack{display:grid;gap:10px;margin-top:8px}.duo .mini{width:100%;min-width:0;max-width:none}.duo .card{margin:0}
 </style></head><body><main id="app"></main><nav id="nav"></nav>
 <script>window.WORTHIT_BACKEND={url:'https://pdhgngiyhigqpaaoclpx.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBkaGduZ2l5aGlncXBhYW9jbHB4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzMDYyNzEsImV4cCI6MjExMzg4MjI3MX0.c5AahgHBC8dFMDVmzXL3fiMj2so1PjkHs7IdUBtX5ew'};</script>
 <script>
@@ -368,12 +369,12 @@ const listed=()=>S.items.filter(i=>visible(i)&&!i.city&&!isLoc(i)&&!restricted(i
 const yayCount=i=>tally(i).y;
 function trendingTop(){const top=listed().filter(yayCount).sort((a,b)=>yayCount(b)-yayCount(a)||daily(a.id)-daily(b.id)).slice(0,3),real=top.length;
  const seen=new Set(top.map(i=>groupOf(i.c).n));for(const i of mix())if(top.length<3&&!top.includes(i)&&!seen.has(groupOf(i.c).n))top.push(i);
- return el('div',null,txt('The most yays from members.'+(real<3?' Daily picks fill the empty spots for now.':''),'m'),
-  el('div',{className:'top3'},top.map(i=>mini(i,yayCount(i)?'👍 '+plural(yayCount(i),'yay'):'Daily pick'))))}
+ return el('section',null,h2("What's Trending"),txt('Most yays','m'),
+  el('div',{className:'stack'},top.map(i=>mini(i,yayCount(i)?'👍 '+plural(yayCount(i),'yay'):'Daily pick'))))}
 // Most discussed = most comments; the number of people talking breaks ties.
-function discussedTop(){const a=listed().filter(i=>i.talk>0).sort((x,y)=>y.talk-x.talk||(y.talkers||0)-(x.talkers||0)).slice(0,10);
- return[h2('Most Discussed'),txt(a.length?'The most comments from members.':'No comments yet. Open a product and start the conversation.','m'),
-  a.length?el('div',{className:'shelf'},a.map(i=>mini(i,'💬 '+plural(i.talk,'comment')))):null]}
+function discussedTop(){const a=listed().filter(i=>i.talk>0).sort((x,y)=>y.talk-x.talk||(y.talkers||0)-(x.talkers||0)).slice(0,3);
+ return el('section',null,h2('Most Discussed'),txt('Most comments','m'),
+  el('div',{className:'stack'},a.length?a.map(i=>mini(i,'💬 '+plural(i.talk,'comment'))):el('div',{className:'card center'},txt('No comments yet. Open a product and start the conversation.','m'))))}
 function topbar(){return el('div',{className:'topbar'},el('img',{src:LOGO,alt:'Yay or Nay? logo'}),el('span'),el('button',{type:'button',className:'gear',ariaLabel:'Settings',textContent:'⚙️',onclick:()=>go({tab:'prefs'})}))}
 // What we will verify for each kind of product. Nothing is filled in until there is a real source.
 const DETAILS={'Pets':['Materials and ingredients','Animal compatibility','Size and weight guide','Durability','Safety information'],
@@ -439,7 +440,7 @@ function homeView(add){
     const notes=[needPlace&&txt('Choose your location below, then results near you will show.','warn'),Q.best&&f.length&&!f.some(i=>rated(i).length>=5)?txt('Not enough reviews yet to say which is best. These are listings, not a ranking.','m'):null];
     const none=f.length||cars.length||subs.length?[wanted(V.q)]:BLOCKED.test(t)?[txt(NOPE,'warn')]:needPlace?[]:local?[txt('No businesses listed for that search and place yet. Yay or Nay does not make up listings.'),wanted(V.q)]:[txt('Nothing found for “'+V.q.trim()+'”.'),txt('If it fits a subcategory we already have, open that one and add it there.','m'),wanted(V.q),t.length>2&&addCategory()];
     out.append(...[chips,...notes,cars.length||subs.length?el('div',{className:'grid'},cars,subs):null,...list(f),...none,near].filter(Boolean))}
-   else out.append(...[h2("What's trending"),trendingTop(),...discussedTop(),near,around(),h2('Discover by category'),el('div',{className:'tiles'},featured().map(tile)),btn('View all categories',()=>go({all:true}),'buy wfull'),...personal(),...collections()].flat().filter(Boolean)) };
+   else out.append(...[el('div',{className:'duo'},trendingTop(),discussedTop()),near,around(),h2('Discover by category'),el('div',{className:'tiles'},featured().map(tile)),btn('View all categories',()=>go({all:true}),'buy wfull'),...personal(),...collections()].flat().filter(Boolean)) };
   q.oninput=()=>{V.q=q.value;res()};q.onchange=()=>{const Q=parseQuery(q.value),p=Q.place?[Q.place.city,Q.place.state||Q.place.country].filter(Boolean).join(', '):Q.near?areaName():'';
    if(p&&Q.term&&!BLOCKED.test(Q.term)){const k=Q.term+' · '+p;(S.lsearch=S.lsearch||{})[k]=(S.lsearch[k]||0)+1;save()}};res();add(topbar(),q,out,top);return}
  if(!V.s){add(h2(ICON[V.c]+'  '+V.c),txt(V.c===CAR?'Pick a make':'Pick a subcategory','m'),el('div',{className:'grid'},CATS[V.c].map(s=>btn((allowed(V.c,s)?SUB[V.c+'|'+s]:'🔒')+'  '+s,()=>go({s})))),V.c!==CAR&&addSub());return}
@@ -862,12 +863,8 @@ collections=()=>{const vis=seen2(),out=[],by=(l,f)=>l.sort((a,b)=>f(b)-f(a)),pro
  out.push(...shelf('Discover Something New','A new mix every day. Not a ranking.',mix()));
  const cats=new Set([...((S.prefs||{}).cats||[]),...byId([...Object.keys(S.rank),...(S.recent||[])]).map(i=>i.c)]);
  out.push(...shelf('For You','From categories you picked, viewed or voted on.',shown(prods.filter(i=>cats.has(i.c)&&!myv(i)).sort((a,b)=>daily('y'+a.id)-daily('y'+b.id)))));
- const loved=prods.filter(i=>tally(i).t>=MINV&&tally(i).p>=70);
- out.push(...shelf('Hidden Gems','Well liked, with only a few votes so far (5 to 25).',shown(by(loved.filter(i=>tally(i).t<=25),i=>tally(i).p))));
- out.push(...shelf('Most Loved','At least 70% Yay from 5 or more votes.',shown(by(loved.slice(),i=>tally(i).p*1000+tally(i).t))));
  out.push(...shelf('Recently Added','',vis.filter(i=>/^u\d/.test(i.id)).slice(-10).reverse()));
  const rec=i=>rated(i).filter(r=>r.worth).length;
- if(!loved.length)out.push(txt('Hidden Gems and Most Loved appear once real votes come in.','m center'));
  return out};
 /* live: bring in the listings other members voted on or reviewed, so the sections above are not empty */
 let pulsed=0;
