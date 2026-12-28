@@ -40,6 +40,7 @@ nav button{flex:1;background:none;border:0;font-size:14px}nav button.sel{color:v
 .biz .bizrow{display:flex;flex-direction:column;margin:8px 0}.biz .bizrow .m{margin:0}.biz button{margin:4px 6px 0 0}.nearcard summary{padding:8px 0;cursor:pointer}.nearcard details input{width:100%;margin-top:8px}
 .nearcard>input,.nearcard>select{width:100%;margin-top:8px}
 .nearrow{display:flex;align-items:center;gap:10px}.nearrow>select,.nearrow>input{flex:1;min-width:0}.nearrow .nearpic{flex:0 0 52px;height:52px;font-size:28px}.nearcard details input,.nearcard details select{width:100%;margin-top:8px}
+.logotitle{display:flex;align-items:center;gap:12px;margin:4px 0 8px}.logotitle img{width:56px;height:56px;border-radius:13px;flex:none}.logotitle h2{margin:0;font-size:24px}
 </style></head><body><main id="app"></main><nav id="nav"></nav>
 <script>window.WORTHIT_BACKEND={url:'https://pdhgngiyhigqpaaoclpx.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBkaGduZ2l5aGlncXBhYW9jbHB4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzMDYyNzEsImV4cCI6MjExMzg4MjI3MX0.c5AahgHBC8dFMDVmzXL3fiMj2so1PjkHs7IdUBtX5ew'};</script>
 <script>
@@ -374,6 +375,7 @@ function trendingTop(){const top=listed().filter(yayCount).sort((a,b)=>yayCount(
 function discussedTop(){const a=listed().filter(i=>i.talk>0).sort((x,y)=>y.talk-x.talk||(y.talkers||0)-(x.talkers||0)).slice(0,10);
  return[h2('Most Discussed'),txt(a.length?'The most comments from members.':'No comments yet. Open a product and start the conversation.','m'),
   a.length?el('div',{className:'shelf'},a.map(i=>mini(i,'💬 '+plural(i.talk,'comment')))):null]}
+const logoTitle=t=>el('div',{className:'logotitle'},el('img',{src:LOGO,alt:''}),h2(t));
 function topbar(){return el('div',{className:'topbar'},el('img',{src:LOGO,alt:'Yay or Nay? logo'}),el('span'),el('button',{type:'button',className:'gear',ariaLabel:'Settings',textContent:'⚙️',onclick:()=>go({tab:'prefs'})}))}
 // What we will verify for each kind of product. Nothing is filled in until there is a real source.
 const DETAILS={'Pets':['Materials and ingredients','Animal compatibility','Size and weight guide','Durability','Safety information'],
@@ -789,7 +791,7 @@ function feedList(){const all=pool(),byDay=a=>a.slice().sort((x,y)=>hash(dayKey(
  if(YN.feed==='Daily'){const seen=new Set(),out=[];for(const i of byDay(all.filter(i=>!isLoc(i))))if(!seen.has(i.c)){seen.add(i.c);out.push(i);if(out.length===10)break}return out}
  return byDay(all)}
 function voteView(add){
- add(h2('Yay or Nay?'),txt('Good buy or goodbye? Swipe right for Yay, left for Nay.','m'));
+ add(logoTitle('Yay or Nay?'),txt('Good buy or goodbye? Swipe right for Yay, left for Nay.','m'));
  add(el('div',{className:'chips'},['Daily','For you','Category','Everything'].map(f=>btn(f,()=>{YN.feed=f;draw()},YN.feed===f?'on':''))));
  if(YN.feed==='Category'){const cats=[...new Set(pool().map(i=>i.c))].sort();if(!cats.includes(YN.cat))YN.cat=cats[0];
   const sel=el('select',{ariaLabel:'Category',onchange:()=>{YN.cat=sel.value;draw()}},cats.map(c=>el('option',{value:c,textContent:c,selected:c===YN.cat})));add(sel)}
@@ -893,7 +895,7 @@ function guide(a,k){const short=i=>i.name;
  if(d[0].v-d[1].v<(pct?5:.3))return k+': '+short(d[0].i)+' and '+short(d[1].i)+' are about the same.';
  const f=x=>pct?x.v+'% Yay, '+x.n+' votes':x.v.toFixed(1)+' / 5, '+x.n+' ratings';
  return'If '+k.toLowerCase()+' matters most, '+short(d[0].i)+' may suit you better ('+f(d[0])+').'}
-compareView=add=>{const a=byId(V.cmp);a.forEach(i=>sync(i.c,i.s));add(h2('Compare'),txt('See how each one fits you. You decide.','m'));
+compareView=add=>{const a=byId(V.cmp);a.forEach(i=>sync(i.c,i.s));add(logoTitle('Compare'),txt('See how each one fits you. You decide.','m'));
  if(a.length<2)return add(txt('Tap “+ Compare” on 2 or 3 items, then come back here.'),a.map(i=>btn('Remove '+i.name,()=>toggleCmp(i.id))),btn('Browse categories',home,'buy'));
  const all=[...new Set(a.flatMap(i=>criteria(i.c,i.s)))],opts=[...new Set(['Price','Community verdict','Owner satisfaction',...all])],pr=S.prio||[];
  add(el('b',{textContent:'What matters to you?'}),el('div',{className:'chips'},opts.map(k=>btn(k,()=>{S.prio=pr.includes(k)?pr.filter(x=>x!==k):[...pr,k];save();draw()},pr.includes(k)?'on':''))));
