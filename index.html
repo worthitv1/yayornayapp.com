@@ -754,7 +754,7 @@ const PAGES={
   pickRow('Text size','',[['','Normal'],['big','Large'],['bigger','Extra large']],opt('size')||'',v=>setOpt('size',v)),
   pickRow('When the app opens, start on','',[['home','Home'],['vote','Vote']],opt('start')||'home',v=>setOpt('start',v)),
   onOff('Logo screen at start','The logo you see for two seconds when the app opens.','splash')]],
- area:['Your area',()=>[txt('Used for local businesses near you. Saved on this device.','m'),area(draw)]],
+ area:['Set Location',()=>[txt('Used for local businesses near you. Saved on this device.','m'),area(draw)]],
  safety:['Safety',()=>{const ids=Object.entries(S.blocked||{});return[onOff('Show comments','Turn off to hide the comment section on every product.','comments'),
   el('div',{className:'card'},el('b',{textContent:'Blocked people ('+ids.length+')'}),txt('You will not see their comments or reviews. They are not told. This list is saved on this device.','m'),
    ids.length?ids.map(([id,n])=>el('div',{className:'who setblock'},el('span',{textContent:n}),btn('Unblock',()=>{delete S.blocked[id];save();draw()}))):txt('Nobody. To block someone, tap their name on a comment, then Block.')),
@@ -804,7 +804,7 @@ function settingsView(add){const inn=member(),p=PAGES[V.sub];
  add(logoTitle('Account Settings'),V.note&&txt(V.note,'center'),
   inn?setGroup(setRow('person',u.username,'Picture, bio, color, name and nickname',page('profile')),setRow('list','My activity','Reviews, votes, saved items and history',()=>go({tab:'me'})),setRow('star','Membership','Planned, not on sale yet',page('plan')))
    :el('div',{className:'card center'},el('b',{textContent:'You are not signed in'}),txt('A free account lets you vote, comment, review and save products.','m'),btn('Create Account',()=>go({auth:'signup'}),'buy wfull'),btn('Sign In',()=>go({auth:'signin'}),'wfull gap')),
-  setGroup(inn&&setRow('tag','Shopping preferences','Categories, brands, budget and stores',()=>go({tab:'prefs'})),setRow('phone','Your area',areaName()||'Not set',page('area'))),
+  setGroup(inn&&setRow('tag','Shopping preferences','Categories, brands, budget and stores',()=>go({tab:'prefs'})),setRow('phone','Set Location',areaName()||'Not set',page('area'))),
   setGroup(setRow('sliders','General','Appearance, text size, start screen',page('general')),setRow('shield','Safety','Comments, blocked people, reporting',page('safety')),
    inn&&setRow('lock','Security and sign-in','Email, password, devices',page('security')),setRow('box','History and storage','Browsing, searches, saved comparisons',page('storage')),inn&&setRow('eye','Data controls','Export or delete your account',page('data'))),
   setGroup(inn&&live()&&setRow('gift','Invite friends','',page('invite')),setRow('help','Help','How votes and scores work, contact us',page('help')),setRow('doc','Terms of Service','',()=>go({auth:'terms',back:null})),setRow('info','Privacy Policy','',()=>go({auth:'privacy',back:null}))),
