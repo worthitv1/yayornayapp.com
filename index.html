@@ -821,7 +821,7 @@ function draw(){if(V.link)setTimeout(openLink);app.replaceChildren();const add=(
  ({contrib:contribView,home:homeView,compare:compareView,me:meView,prefs:prefsView,settings:settingsView})[V.tab](add);
  const me=btn('Account Settings',()=>go({tab:'settings',sub:''}),['settings','me','prefs'].includes(V.tab)?'sel':'');me.insertAdjacentHTML('afterbegin',PERSON);
  nav.replaceChildren(btn('⌂ Home',home,V.tab==='home'?'sel':''),btn('⇄ Compare'+(V.cmp.length?' ('+V.cmp.length+')':''),()=>go({tab:'compare'}),V.tab==='compare'?'sel':''),me)}
-function splash(){const d=el('div',{id:'splash',role:'button',tabIndex:0,ariaLabel:'Yay or Nay? Tap to continue'},el('img',{src:LOGO,alt:''}),el('h1',{textContent:'Worth buying? You decide.',style:'white-space:nowrap;font-size:clamp(18px,6.4vw,28px)'}),txt('Discover it. Rate it. Share it.','tag'));
+function splash(){const d=el('div',{id:'splash',role:'button',tabIndex:0,ariaLabel:'Yay or Nay? Tap to continue'},el('img',{src:LOGO,alt:''}),el('h1',{textContent:'Worth buying? You decide.',style:'white-space:nowrap;font-size:clamp(18px,6.4vw,28px)'}),txt('Discover it. Rate it. Compare it.','tag'));
  d.style.cssText='position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity .4s;cursor:pointer';
  d.style.background=getComputedStyle(document.body).backgroundColor;d.querySelector('img').style.cssText='width:min(70vw,300px);height:auto;border-radius:28px';
  const close=()=>{d.style.opacity=0;d.style.pointerEvents='none';setTimeout(()=>d.remove(),400)};d.onclick=close;d.onkeydown=close;document.body.append(d);setTimeout(close,2200)}
@@ -894,7 +894,7 @@ itemView=add=>{baseItem(add);const i=S.items.find(x=>x.id===V.id);if(!i)return;
  if(V.card&&V.cardFor===i.id)app.append(el('img',{src:V.card,alt:'Share card',style:'width:100%;border-radius:16px'}),txt('Press and hold the card to save or share it.','m'))};
 const baseHome=homeView;
 homeView=add=>{baseHome(add);if(V.c||V.id||V.all||V.group||V.q)return;const bar=app.querySelector('.topbar');if(!bar)return;
- bar.after(el('div',{className:'slogan'},el('b',{textContent:'Worth buying? You decide.'}),txt('Discover it. Rate it. Share it.','m')))};
+ bar.after(el('div',{className:'slogan'},el('b',{textContent:'Worth buying? You decide.'}),txt('Discover it. Rate it. Compare it.','m')))};
 const baseDraw=draw;
 draw=()=>{const want=V.tab;if(want==='vote')V.tab='home';baseDraw();if(want==='vote'){V.tab='vote';if(nav.hidden)return;
   const keep=[...app.children].filter(e=>e.textContent.includes('Master admin'));app.replaceChildren(...keep);voteView((...x)=>app.append(...x.flat(3).filter(Boolean)));nav.firstChild.classList.remove('sel')}
