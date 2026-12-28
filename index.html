@@ -965,7 +965,7 @@ new MutationObserver(()=>document.querySelectorAll('.photo:not(.art)').forEach(p
 /* Comments, likes, profiles and the planned supporter membership (live build only) */
 document.head.append(el('style',{textContent:`
 .av{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;color:#111;border:2px solid var(--l);object-fit:cover}
-.av.big{width:84px;height:84px;font-size:34px}
+.av.big{width:84px;height:84px;font-size:34px}.center>.av.big,.center>div>.av.big{margin:0 auto}
 .who{display:flex;gap:10px;align-items:center}.who .textlink{font-weight:800;margin:0;padding:0}
 .chip{font-size:12px;border:1px solid var(--o);color:var(--o);border-radius:99px;padding:1px 8px;white-space:nowrap}
 .cm p{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
