@@ -21,7 +21,7 @@ async function personToken(key){const t=await loadCheck();return new Promise((ok
  card.className='card center';card.style.textAlign='center';msg.textContent='Quick check that you are a person';stop.type='button';stop.textContent='Cancel';card.append(msg,spot,stop);wrap.append(card);document.body.append(wrap);
  const end=(f,v)=>{try{t.remove(id)}catch(e){}wrap.remove();f(v)};stop.onclick=()=>end(no,new Error('Security check cancelled.'));
  id=t.render(spot,{sitekey:key,callback:v=>end(ok,v),'error-callback':()=>{end(no,new Error('The security check did not work. Try again.'));return true}})})}
-const CAPTCHA='';
+const CAPTCHA='0x4AAAAAAHGkaDXbLZjpDd55';
 async function api(path,body,method,extra){if(CAPTCHA&&NEEDS_CHECK.test(path))body=Object.assign({},body,{gotrue_meta_security:{captcha_token:await personToken(CAPTCHA)}});
  const r=await fetch(cfg.url+path,{method:method||'POST',headers:{apikey:cfg.key,Authorization:'Bearer '+(token||cfg.key),'Content-Type':'application/json',...extra},body:method==='GET'?undefined:JSON.stringify(body||{})});
  const t=await r.text(),d=t?JSON.parse(t):null;if(!r.ok)throw new Error((d&&(d.message||d.msg||d.error_description))||'Request failed');return d}
@@ -35,25 +35,35 @@ function login(){const u=field('Supabase project URL','url',cfg.url),k=field('Pu
 const money=c=>(c<0?'-$':'$')+(Math.abs(c)/100).toFixed(2);
 function parseCSV(t){const rows=t.trim().split(/\r?\n/).map(l=>l.split(',').map(x=>x.trim()));const head=rows.shift().map(x=>x.toLowerCase());
  for(const h of ['kind','source','ref','status','amount','date'])if(!head.includes(h))throw new Error('Missing column: '+h);
- return rows.map(r=>{const o=Object.fromEntries(head.map((h,i)=>[h,r[i]||'']));return{kind:o.kind,source:o.source,ref:o.ref,status:o.status,cents:/^\d+(\.\d{1,2})?$/.test(o.amount)?Math.round(o.amount*100):'bad',day:o.date}})}
-async function show(){const [s,reports,flags]=await Promise.all([api('/rest/v1/rpc/admin_summary'),api('/rest/v1/rpc/admin_reports'),api('/rest/v1/rpc/admin_flags')]);
+ return rows.map(r=>{const o=Object.fromEntries(head.map((h,i)=>[h,r[i]||'']));return{kind:o.kind,source:o.source,ref:o.ref,status:o.status,cents:/^\d+(\.\d{1,2})?$/.test(o.amount)?Math.round(o.amount*100):'bad',day:o.date,code:o.code}})}
+async function show(){const [s,reports]=await Promise.all([api('/rest/v1/rpc/admin_summary'),api('/rest/v1/rpc/admin_reports')]);
  const table=a=>$('table',null,a.map(([l,v])=>$('tr',null,$('td',{textContent:l}),$('td',{textContent:v==null?'No data':String(v)}))));
  const name=field('Username'),csv=$('textarea',{rows:5,ariaLabel:'Payout CSV',placeholder:'kind,source,ref,status,amount,date\naffiliate,amazon,ORDER123,pending,1.50,2027-01-15'}),file=field('CSV file','file');file.accept='.csv';
  file.onchange=async()=>{if(file.files[0])csv.value=await file.files[0].text()};
  app.replaceChildren(
   $('h2',{textContent:'Members'}),table([['Registered',s.registered],['Verified',s.verified],['Active, 7 days',s.active_7_days],['Active, 30 days',s.active_30_days],['Wrote a review',s.reviewers],['Reviews',s.reviews],['Joined by referral',s.joined_by_referral],['Store and map link clicks',s.link_clicks]]),
   $('h2',{textContent:'Money from imported reports'}),table([['Paid to you',money(s.paid_revenue_cents)],['Waiting, not cash yet',money(s.waiting_revenue_cents)],['Expenses paid',money(s.paid_expense_cents)],['Net',money(s.net_cents)],['Net per verified member',s.net_cents_per_verified_member==null?null:money(s.net_cents_per_verified_member)]]),
-  $('h2',{textContent:'Import a payout or expense report'}),$('p',{className:'m',textContent:'kind: affiliate, subscription, sponsor or expense. status: pending, approved, paid or reversed. Dates as YYYY-MM-DD. No commas inside values.'}),file,csv,
+  $('h2',{textContent:'Import a payout or expense report'}),$('p',{className:'m',textContent:'kind: affiliate, subscription, sponsor or expense. status: pending, approved, paid or reversed. Dates as YYYY-MM-DD. No commas inside values. Add a code column (the store’s sub ID) to match a sale to the product that was tapped.'}),file,csv,
   $('button',{textContent:'Import',onclick:run(async()=>{const r=await api('/rest/v1/rpc/admin_import',{data:parseCSV(csv.value)});await show();say(`${r.added} added, ${r.updated} updated, ${r.duplicates} duplicates, ${r.rejected} rejected.`+(r.amount_differs.length?' Check these, amount differs: '+r.amount_differs.join(', '):''))})}),
   $('h2',{textContent:'Reported reviews ('+reports.length+')'}),
   ...reports.map(r=>$('div',{className:'card'},$('b',{textContent:r.item+' · '+r.username}),$('p',{textContent:r.body}),$('p',{className:'m',textContent:r.reports+' report(s): '+r.reasons}),
    ...[['Hide review',true],['Keep review',false]].map(([l,h])=>$('button',{textContent:l,onclick:run(async()=>{await api('/rest/v1/rpc/admin_moderate',{review:r.review_id,hide:h});await show()})})))),
-  $('h2',{textContent:'Unusual review bursts, last 24 hours'}),flags.length?table(flags.map(f=>[f.item,f.reviews_24h+' reviews, '+f.from_new_accounts+' from new accounts'])):$('p',{className:'m',textContent:'None.'}),
   $('h2',{textContent:'Suspend or restore a member'}),name,...[['Suspend',true],['Restore',false]].map(([l,x])=>$('button',{textContent:l,onclick:run(async()=>{say(await api('/rest/v1/rpc/admin_suspend',{member:name.value.trim(),stop:x})?l+' done.':'No member with that username.')})})),
   $('h2',{textContent:'Most requested'}),s.top_requests.length?table(s.top_requests.map(d=>[d.term,d.members])):$('p',{className:'m',textContent:'No requests yet.'}),
+  ...(await trustTools()),
   ...(await communityTools()),
   ...(await listingTools()),
   $('button',{textContent:'Sign out',onclick:()=>{token='';login()}}))}
+async function trustTools(){
+ const [sales,warn,receipts]=await Promise.all([api('/rest/v1/rpc/admin_sales',{p_days:30}),api('/rest/v1/rpc/admin_warnings'),api('/rest/v1/rpc/receipt_queue')]);
+ const h=t=>$('h2',{textContent:t}),none=t=>$('p',{className:'m',textContent:t}),jpg=t=>/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(t||'');
+ const table=a=>$('table',null,a.map(([l,v])=>$('tr',null,$('td',{textContent:l}),$('td',{textContent:String(v)}))));
+ const act=(l,id,ok)=>$('button',{textContent:l,onclick:run(async()=>{await api('/rest/v1/rpc/decide_receipt',{p_review:id,p_ok:ok});await show();say(ok?'Marked as checked. Picture deleted.':'Rejected. Picture deleted.')})});
+ return [h('Store taps and sales, last 30 days'),table([['Store taps',sales.taps],['From visitors not signed in',sales.guest_taps],['Affiliate sales reported',sales.sales],['Earned from them',money(sales.sales_cents)],['Sales matched to a product',sales.matched]]),
+  ...(sales.products.length?[none('Best products'),table(sales.products.map(p=>[p.name,p.taps+' tap'+(p.taps===1?'':'s')+' · '+p.sales+' sold · '+money(p.cents)]))]:[none('No store taps yet.')]),
+  ...(sales.stores.length?[none('Taps by store'),table(sales.stores.map(x=>[x.merchant,x.taps]))]:[]),
+  h('Possible fake activity ('+warn.length+')'),...(warn.length?warn.map(w=>$('div',{className:'card'},$('b',{textContent:w.kind+' ('+w.hits+')'}),$('p',{textContent:w.detail}))):[none('Nothing unusual. This looks for bursts from new accounts, copied reviews and people who always give the same rating.')]),
+  h('Receipts to check ('+receipts.length+')'),...(receipts.length?receipts.map(r=>$('div',{className:'card'},$('b',{textContent:r.item+' · '+r.username}),$('p',{textContent:r.body}),jpg(r.image)?$('img',{src:r.image,alt:'Receipt from '+r.username,style:'width:100%;border-radius:10px'}):none('Not a readable picture.'),act('Purchase checked',r.review_id,true),act('Reject',r.review_id,false))):[none('None waiting.')])]}
 async function communityTools(){
  const [queue,[now]]=await Promise.all([api('/rest/v1/rpc/mod_queue'),api('/rest/v1/rpc/home_banner')]);
  const h=t=>$('h2',{textContent:t}),none=t=>$('p',{className:'m',textContent:t}),jpg=t=>/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(t||'');
