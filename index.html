@@ -449,16 +449,23 @@ const MIN=5;
 function groups(r){const n=i=>rated(i).length,top=r.filter(i=>n(i)>=MIN),few=r.filter(i=>n(i)>0&&n(i)<MIN),none=r.filter(i=>!n(i));
  return[top.length?[h2('Ranked'),list(top,true),btn('Share top 5',()=>share(V.s,top))]:txt('Nothing is ranked yet. A listing needs '+MIN+' reviews.','m'),
   few.length?[h2('Early reviews, not ranked yet'),list(few)]:null,none.length?[h2('Awaiting reviews'),list(none)]:null]}
+/* price filter for product subcategories. '' is any price, '25' is under $25, '2000+' is $2,000 and up. */
+const PRICES=['25','50','100','200','500','1000','2000','2000+'];
+const usd=v=>'$'+Number(v).toLocaleString('en-US');
+const priceName=v=>v.endsWith('+')?usd(parseFloat(v))+' and up':'Under '+usd(v);
+const priceOK=(i,v)=>{const p=parseFloat(i.price),n=parseFloat(v);return p>0&&(v.endsWith('+')?p>=n:p<n)};
+function priceFilter(){const v=parseFloat(V.max)>0?String(V.max):'',sel=el('select',{ariaLabel:'Price',onchange:()=>{V.max=sel.value;draw()}},
+  [['','Any price'],...(v&&!PRICES.includes(v)?[[v,priceName(v)+' (your budget)']]:[]),...PRICES.map(x=>[x,priceName(x)])].map(([k,t])=>el('option',{value:k,textContent:t})));sel.value=v;
+ return el('label',null,txt('Price','m'),sel)}
 function rankView(add){
  sync(V.c,V.s);
- const loc=LOC[V.c+V.s],by=SORTS[V.sort],max=parseFloat(V.max);
+ const loc=LOC[V.c+V.s],by=SORTS[V.sort],max=!loc&&parseFloat(V.max)>0?String(V.max):'';
  let r=S.items.filter(i=>i.c===V.c&&i.s===V.s&&inArea(i));
  if(kids()||scents())r=r.filter(forWho);
- if(!loc&&max>0)r=r.filter(i=>parseFloat(i.price)>0&&parseFloat(i.price)<=max);
  r.sort((a,b)=>(by(b)??-1e9)-(by(a)??-1e9)||votes(b)-votes(a));
- const budget=el('input',{placeholder:'Budget: show items up to $',inputMode:'decimal',value:V.max});budget.onchange=()=>{V.max=budget.value;draw()};
- add(h2(SUB[V.c+'|'+V.s]+'  '+V.s),loc?area(draw):budget,(kids()||scents())&&el('div',{className:'row'},['All',...WHO()].map(k=>btn(k,()=>{V.who=k;draw()},V.who===k?'on':''))),el('div',{className:'chips'},Object.keys(SORTS).map(k=>btn(k,()=>{V.sort=k;draw()},V.sort===k?'on':''))),
-  r.length?groups(r):txt(max>0?'Nothing with a reported price in that budget.':loc?'No businesses here yet. Add the first one.':'No products yet. Add the first one.'),V.note&&txt(V.note));
+ const fits=max?r.filter(i=>priceOK(i,max)):r,unpriced=max?r.filter(i=>!(parseFloat(i.price)>0)):[];
+ add(h2(SUB[V.c+'|'+V.s]+'  '+V.s),loc?area(draw):priceFilter(),(kids()||scents())&&el('div',{className:'row'},['All',...WHO()].map(k=>btn(k,()=>{V.who=k;draw()},V.who===k?'on':''))),el('div',{className:'chips'},Object.keys(SORTS).map(k=>btn(k,()=>{V.sort=k;draw()},V.sort===k?'on':''))),
+  fits.length?groups(fits):txt(max?'Nothing with a reported price '+(max.endsWith('+')?'of ':'')+priceName(max).replace('Under','under')+' yet.':loc?'No businesses here yet. Add the first one.':'No products yet. Add the first one.'),unpriced.length?[h2('No price reported yet'),txt('These may or may not fit your price.','m'),list(unpriced)]:null,V.note&&txt(V.note));
  const n=el('input',{placeholder:loc?'Business name':'Product name',maxLength:60}),p=el('input',{placeholder:'Price you paid (optional)',inputMode:'decimal',maxLength:12});
  const who=el('select',{ariaLabel:'Who is it for'},['Both',...WHO()].map(x=>el('option',{value:x,textContent:x==='Both'?'For '+WHO().join(' and ').toLowerCase():'For '+x.toLowerCase()})));
  const g=places({country:S.country||'US',state:S.state,city:S.city},false);
@@ -855,10 +862,6 @@ collections=()=>{const vis=seen2(),out=[],by=(l,f)=>l.sort((a,b)=>f(b)-f(a)),pro
  out.push(...shelf('Recently Added','',vis.filter(i=>/^u\d/.test(i.id)).slice(-10).reverse()));
  const rec=i=>rated(i).filter(r=>r.worth).length;
  out.push(...shelf('Most Discussed & Recommended','What members review and recommend the most.',shown(by(prods.filter(i=>nrev(i)),i=>nrev(i)+rec(i)))));
- /* budget */
- const max=S.budget||50,fit=prods.filter(i=>+i.price>0&&+i.price<=max&&(rec(i)||(tally(i).t&&tally(i).p>=50)));
- const sel=el('select',{ariaLabel:'Your budget',onchange:()=>{S.budget=+sel.value;save();draw()}},[10,25,50,100,250,500].map(v=>el('option',{value:v,textContent:'Under $'+v,selected:v===max})));
- out.push(h2('Best Finds Within Your Budget'),sel,fit.length?el('div',{className:'shelf'},shown(by(fit,i=>rec(i)+tally(i).y)).map(mini)):txt('Nothing with a reported price and a positive vote or review in this budget yet.','m'));
  if(!loved.length)out.push(txt('Hidden Gems and Most Loved appear once real votes come in.','m center'));
  return out};
 /* live: bring in the listings other members voted on or reviewed, so the sections above are not empty */
