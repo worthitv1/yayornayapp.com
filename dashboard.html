@@ -11,7 +11,19 @@ const $=(t,p,...k)=>{const e=Object.assign(document.createElement(t),p||{});e.ap
 const field=(label,type,value)=>$('input',{type:type||'text',placeholder:label,ariaLabel:label,value:value||''});
 let cfg={url:'https://pdhgngiyhigqpaaoclpx.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBkaGduZ2l5aGlncXBhYW9jbHB4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzMDYyNzEsImV4cCI6MjExMzg4MjI3MX0.c5AahgHBC8dFMDVmzXL3fiMj2so1PjkHs7IdUBtX5ew'},token='';try{cfg=JSON.parse(localStorage.getItem('yaynay-admin'))||cfg}catch(e){}
 const say=t=>msg.textContent=t;
-async function api(path,body,method,extra){const r=await fetch(cfg.url+path,{method:method||'POST',headers:{apikey:cfg.key,Authorization:'Bearer '+(token||cfg.key),'Content-Type':'application/json',...extra},body:method==='GET'?undefined:JSON.stringify(body||{})});
+/* Person check (Cloudflare Turnstile). Off until BACKEND.captcha holds the public site key. The server enforces it once it is on in Supabase. */
+const NEEDS_CHECK=/^\/auth\/v1\/(signup|recover|resend|token\?grant_type=password)/;
+let checkReady=null;
+const loadCheck=()=>checkReady||(checkReady=new Promise((ok,no)=>{const x=document.createElement('script');x.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';x.onload=()=>ok(window.turnstile);x.onerror=()=>{checkReady=null;no(new Error('The security check could not load. Check your connection and try again.'))};document.head.append(x)}));
+async function personToken(key){const t=await loadCheck();return new Promise((ok,no)=>{
+ const wrap=document.createElement('div'),card=document.createElement('div'),msg=document.createElement('p'),spot=document.createElement('div'),stop=document.createElement('button');let id;
+ wrap.style.cssText='position:fixed;inset:0;z-index:1100;background:#000c;display:flex;align-items:center;justify-content:center;padding:16px';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-label','Security check');
+ card.className='card center';card.style.textAlign='center';msg.textContent='Quick check that you are a person';stop.type='button';stop.textContent='Cancel';card.append(msg,spot,stop);wrap.append(card);document.body.append(wrap);
+ const end=(f,v)=>{try{t.remove(id)}catch(e){}wrap.remove();f(v)};stop.onclick=()=>end(no,new Error('Security check cancelled.'));
+ id=t.render(spot,{sitekey:key,callback:v=>end(ok,v),'error-callback':()=>{end(no,new Error('The security check did not work. Try again.'));return true}})})}
+const CAPTCHA='';
+async function api(path,body,method,extra){if(CAPTCHA&&NEEDS_CHECK.test(path))body=Object.assign({},body,{gotrue_meta_security:{captcha_token:await personToken(CAPTCHA)}});
+ const r=await fetch(cfg.url+path,{method:method||'POST',headers:{apikey:cfg.key,Authorization:'Bearer '+(token||cfg.key),'Content-Type':'application/json',...extra},body:method==='GET'?undefined:JSON.stringify(body||{})});
  const t=await r.text(),d=t?JSON.parse(t):null;if(!r.ok)throw new Error((d&&(d.message||d.msg||d.error_description))||'Request failed');return d}
 const run=f=>async()=>{say('');try{await f()}catch(e){say(e.message)}};
 function login(){const u=field('Supabase project URL','url',cfg.url),k=field('Public anon key (never the service key)','text',cfg.key),m=field('Email','email'),p=field('Password','password');
