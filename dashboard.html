@@ -39,8 +39,28 @@ async function show(){const [s,reports,flags]=await Promise.all([api('/rest/v1/r
   $('h2',{textContent:'Unusual review bursts, last 24 hours'}),flags.length?table(flags.map(f=>[f.item,f.reviews_24h+' reviews, '+f.from_new_accounts+' from new accounts'])):$('p',{className:'m',textContent:'None.'}),
   $('h2',{textContent:'Suspend or restore a member'}),name,...[['Suspend',true],['Restore',false]].map(([l,x])=>$('button',{textContent:l,onclick:run(async()=>{say(await api('/rest/v1/rpc/admin_suspend',{member:name.value.trim(),stop:x})?l+' done.':'No member with that username.')})})),
   $('h2',{textContent:'Most requested'}),s.top_requests.length?table(s.top_requests.map(d=>[d.term,d.members])):$('p',{className:'m',textContent:'No requests yet.'}),
+  ...(await communityTools()),
   ...(await listingTools()),
   $('button',{textContent:'Sign out',onclick:()=>{token='';login()}}))}
+async function communityTools(){
+ const [queue,[now]]=await Promise.all([api('/rest/v1/rpc/mod_queue'),api('/rest/v1/rpc/home_banner')]);
+ const h=t=>$('h2',{textContent:t}),none=t=>$('p',{className:'m',textContent:t}),jpg=t=>/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(t||'');
+ const act=(label,fn,body,done)=>$('button',{textContent:label,onclick:run(async()=>{await api('/rest/v1/rpc/'+fn,body);await show();say(done)})});
+ const name=field('Sponsor name'),link=field('Link (https://…)','url'),until=field('Last day to show it','date'),file=field('Sponsor picture','file'),prev=$('div');let image='';name.maxLength=60;file.accept='image/*';
+ file.onchange=run(async()=>{image='';prev.replaceChildren();const f=file.files[0];if(!f)return;const u=URL.createObjectURL(f),i=new Image();
+  try{i.src=u;await i.decode()}catch(e){throw new Error('That file is not a picture we can read.')}finally{URL.revokeObjectURL(u)}
+  const c=$('canvas',{width:1200,height:450}),x=c.getContext('2d'),k=Math.min(1200/i.width,450/i.height);x.fillStyle='#fff';x.fillRect(0,0,1200,450);x.drawImage(i,(1200-i.width*k)/2,(450-i.height*k)/2,i.width*k,i.height*k);
+  for(const q of[.85,.7,.5,.3]){image=c.toDataURL('image/jpeg',q);if(image.length<250000)break}
+  if(image.length>=250000){image='';throw new Error('That picture is too detailed. Try a simpler one.')}
+  prev.replaceChildren($('img',{src:image,alt:'Preview',style:'width:100%;border-radius:10px'}))});
+ return [h('Profile pictures to check ('+queue.pictures.length+')'),...(queue.pictures.length?queue.pictures.map(p=>$('div',{className:'card'},$('b',{textContent:p.username}),jpg(p.picture)?$('p',{},$('img',{src:p.picture,alt:'Picture from '+p.username,width:128})):none('Not a readable picture. Reject it.'),
+   ...(jpg(p.picture)?[act('Approve','decide_picture',{p_user:p.user,p_ok:true,p_picture:p.picture},'Picture approved.')]:[]),act('Reject','decide_picture',{p_user:p.user,p_ok:false,p_picture:p.picture},'Picture rejected.'))):[none('None waiting.')]),
+  h('Reported comments ('+queue.comments.length+')'),...(queue.comments.length?queue.comments.map(c=>$('div',{className:'card'},$('b',{textContent:c.username}),$('p',{textContent:c.body}),none(c.reports+' report(s): '+c.reasons),act('Hide comment','decide_comment',{p_comment:c.id,p_hide:true},'Comment hidden.'),act('Keep comment','decide_comment',{p_comment:c.id,p_hide:false},'Comment kept.'))):[none('None.')]),
+  h('Sponsor picture at the bottom of Home'),none(now?'Showing now: '+now.name+', through '+now.until+'.':'Nothing showing. Visitors see “Your brand here” with your email.'),
+  name,link,until,none('Picture: wide works best, 1200 by 450.'),file,prev,
+  $('button',{textContent:'Show this sponsor',onclick:run(async()=>{if(!name.value.trim()||!until.value||!image)throw new Error('Add a name, a last day and a picture.');if(!/^https:\/\/\S+$/.test(link.value.trim()))throw new Error('The link must start with https://');
+   await api('/rest/v1/rpc/set_banner',{p_name:name.value.trim(),p_image:image,p_link:link.value.trim(),p_until:until.value});await show();say('Sponsor is showing.')})}),
+  ...(now?[act('Remove sponsor','remove_banner',{},'Sponsor removed.')]:[])]}
 const FIELDS=[['description','About the business'],['address','Street address'],['postal_code','ZIP code'],['hours','Hours'],['phone','Phone'],['website','Website (https://…)'],['offerings','Products and services'],['price_range','Price range']];
 async function listingTools(){
  const [log,claims,ads]=await Promise.all([api('/rest/v1/rpc/admin_log'),api('/rest/v1/business_claims?status=eq.pending&select=id,note,item_id',null,'GET'),api('/rest/v1/sponsored_placements?select=id,item_id,target_type,target_value,starts,ends,approved&order=id.desc',null,'GET')]);

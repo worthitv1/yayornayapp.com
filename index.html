@@ -352,14 +352,6 @@ function featured(){const all=groups2().filter(g=>g.n!=='More services'),mine=ne
  take(order.filter(g=>mine.has(g.n)),3);take(order.filter(g=>SEASON_GROUPS[SEASON()].includes(g.n)),2);take(order.filter(g=>!mine.has(g.n)),8);return out}
 const openGroup=g=>go(g.cats.length===1?{c:g.cats[0],s:null,group:'',all:false}:{group:g.n,all:false,c:null});
 const tile=g=>{const b=el('button',{type:'button',className:'tile',onclick:()=>openGroup(g)},el('span',{className:'ti',textContent:g.i}),el('span',{textContent:g.n}));b.style.setProperty('--tc',g.col);return b};
-function pick(c,sub){const a=S.items.filter(i=>i.c===c&&i.s===sub&&!i.city&&visible(i));return a.length?a[daily(c+sub)%a.length]:null}
-const PICKS={
- 'Everyday essentials':['Personal Care|Toothbrushes','Laundry|Detergent','Tools|Screwdrivers','Office & Stationery|Pens','Home & Kitchen|Cookware','Pet products|Pet food','Cleaning|Cleaners','Grocery|Pantry staples'],
- winter:['Winter Gear|Gloves','Winter Gear|Space heaters','Clothing|Winter coats','Shoes|Winter boots','Winter Gear|Snow blowers','Fishing|Ice fishing'],
- spring:['Lawn & Garden|Mowers','Lawn & Garden|Planters','Cleaning|Mops','Bikes|Helmets','Shoes|Running shoes'],
- summer:['Outdoor Gear|Coolers','Outdoor Gear|Tents','Outdoor Gear|Grills','Beauty|Sunscreen','Bags & Luggage|Duffel bags'],
- fall:['Outdoor Gear|Backpacks','Office & Stationery|Backpacks','Office & Stationery|Planners','Tools|Ladders','Hunting|Trail cameras']};
-const fromSubs=list=>list.map(k=>pick(...k.split('|'))).filter(Boolean);
 function mix(){const out=[],gs=[...groups2()].sort((a,b)=>daily('m'+a.n)-daily('m'+b.n));for(const g of gs){const a=S.items.filter(i=>g.cats.includes(i.c)&&!i.city&&visible(i));if(a.length)out.push(a[daily(g.n)%a.length]);if(out.length===8)break}return out}
 function mini(i){const g=groupOf(i.c),n=rated(i).length,sc=score(i),b=el('button',{type:'button',className:'mini',onclick:()=>open(i)},el('span',{className:'pic',textContent:SUB[i.c+'|'+i.s]||g.i}),el('b',{textContent:i.name}),el('span',{className:'m',textContent:g.n+' · '+i.s}),el('span',{className:'m',textContent:n>=5?'Score '+sc:n?n+' review'+(n>1?'s':''):'No reviews yet'}));b.style.setProperty('--tc',g.col);return b}
 const shelf=(title,note,items)=>items.length?[h2(title),note&&txt(note,'m'),el('div',{className:'shelf'},items.map(mini))]:[];
@@ -368,8 +360,6 @@ function collections(){const vis=S.items.filter(visible),proven=vis.filter(i=>ra
  out.push(...shelf('Explore across categories','A new mix every day. This is not a ranking.',mix()));
  for(const max of[10,25,50,100])out.push(...shelf('Best under $'+max,'Uses prices members reported.',by(proven.filter(i=>+i.price>0&&+i.price<=max))));
  out.push(...shelf('Recently added','',vis.filter(i=>/^u\d/.test(i.id)).slice(-10).reverse()));
- out.push(...shelf('Seasonal picks','Chosen by Yay or Nay for the time of year. Not ratings.',fromSubs(PICKS[SEASON()])));
- out.push(...shelf('Everyday essentials','Chosen by Yay or Nay to get reviews started. Not ratings.',fromSubs(PICKS['Everyday essentials'])));
  if(!proven.length)out.push(txt('“Top Yays” and “Best under” lists appear once products have 5 real reviews.','m center'));
  return out}
 // Three products from three different main categories. Most opened today first; daily picks fill any gap.
@@ -443,7 +433,7 @@ function homeView(add){
     const notes=[needPlace&&txt('Choose your location below, then results near you will show.','warn'),Q.best&&f.length&&!f.some(i=>rated(i).length>=5)?txt('Not enough reviews yet to say which is best. These are listings, not a ranking.','m'):null];
     const none=f.length||cars.length||subs.length?[wanted(V.q)]:BLOCKED.test(t)?[txt(NOPE,'warn')]:needPlace?[]:local?[txt('No businesses listed for that search and place yet. Yay or Nay does not make up listings.'),wanted(V.q)]:[txt('Nothing found for “'+V.q.trim()+'”.'),txt('If it fits a subcategory we already have, open that one and add it there.','m'),wanted(V.q),t.length>2&&addCategory()];
     out.append(...[chips,...notes,cars.length||subs.length?el('div',{className:'grid'},cars,subs):null,...list(f),...none,near].filter(Boolean))}
-   else out.append(...[h2("What's trending"),trendingTop(),near,around(),h2('Discover by category'),el('div',{className:'tiles'},featured().map(tile)),btn('View all categories',()=>go({all:true}),'buy wfull'),...personal(),...collections()].flat().filter(Boolean)) };
+   else out.append(...[h2("What's trending"),trendingTop(),h2('Discover by category'),el('div',{className:'tiles'},featured().map(tile)),btn('View all categories',()=>go({all:true}),'buy wfull'),...personal(),...collections()].flat().filter(Boolean)) };
   q.oninput=()=>{V.q=q.value;res()};q.onchange=()=>{const Q=parseQuery(q.value),p=Q.place?[Q.place.city,Q.place.state||Q.place.country].filter(Boolean).join(', '):Q.near?areaName():'';
    if(p&&Q.term&&!BLOCKED.test(Q.term)){const k=Q.term+' · '+p;(S.lsearch=S.lsearch||{})[k]=(S.lsearch[k]||0)+1;save()}};res();add(topbar(),q,out,top);return}
  if(!V.s){add(h2(ICON[V.c]+'  '+V.c),txt(V.c===CAR?'Pick a make':'Pick a subcategory','m'),el('div',{className:'grid'},CATS[V.c].map(s=>btn((allowed(V.c,s)?SUB[V.c+'|'+s]:'🔒')+'  '+s,()=>go({s})))),V.c!==CAR&&addSub());return}
@@ -581,19 +571,19 @@ async function resume(){
 // Shared listings, reviews and votes. Listings match on the same key the server builds.
 const keyOf=i=>[i.c,i.s,i.name,i.city||'',i.state||'',i.city?nation(i):''].join('|').toLowerCase();
 const synced={};
-const get=path=>api(path,null,'GET',session.access);
+const get=path=>api(path,null,'GET',session?.access);
 const q=encodeURIComponent;
-async function sync(c,s,force){const k=c+'|'+s;if(!live()||!session||(!force&&synced[k]>Date.now()-30000))return;synced[k]=Date.now();
+async function sync(c,s,force){const k=c+'|'+s;if(!live()||(!force&&synced[k]>Date.now()-30000))return;synced[k]=Date.now();
  const sig=()=>JSON.stringify(S.items.filter(i=>i.c===c&&i.s===s).map(i=>[i.name,i.city,i.total||0,i.yays,i.nays,S.rank[i.id]||0,i.reviews.map(r=>r.id)]));
  try{const before=sig(),rows=await get('/rest/v1/items?select=id,key,category,subcategory,name,city,state,country,who&removed_at=is.null&category=eq.'+q(c)+'&subcategory=eq.'+q(s));
-  const ids=rows.map(r=>r.id).join(','),[revs,totals,mine]=ids?await Promise.all([get('/rest/v1/review_feed?item_id=in.('+ids+')'),get('/rest/v1/item_votes?item_id=in.('+ids+')'),get('/rest/v1/votes?select=item_id,value&item_id=in.('+ids+')')]):[[],[],[]];
-  const [profiles,gone]=await Promise.all([ids?get('/rest/v1/business_profiles?item_id=in.('+ids+')'):[],api('/rest/v1/rpc/removed_keys',{cat:c,sub:s},'POST',session.access)]);
+  const ids=rows.map(r=>r.id).join(','),[revs,totals,mine]=ids?await Promise.all([get('/rest/v1/review_feed?item_id=in.('+ids+')'),get('/rest/v1/item_votes?item_id=in.('+ids+')'),session?get('/rest/v1/votes?select=item_id,value&item_id=in.('+ids+')'):[]]):[[],[],[]];
+  const [profiles,gone]=await Promise.all([ids?get('/rest/v1/business_profiles?item_id=in.('+ids+')'):[],api('/rest/v1/rpc/removed_keys',{cat:c,sub:s},'POST',session?.access)]);
   S.items=S.items.filter(i=>!(i.c===c&&i.s===s&&gone.includes(keyOf(i))));
   const local=new Map(S.items.filter(i=>i.c===c&&i.s===s).map(i=>[keyOf(i),i]));
   for(const r of rows){let i=local.get(r.key);if(!i){i={id:'s'+r.id,c,s,name:r.name,price:'',city:r.city||'',state:r.state||'',country:r.country||'',who:r.who||'',reviews:[]};S.items.push(i);local.set(r.key,i)}i.sid=r.id}
   for(const i of local.values()){
    const own=i.reviews.filter(x=>x.mine&&!x.server);if(own.length)i.deviceReviews=own; // kept, never deleted
-   i.reviews=revs.filter(x=>x.item_id===i.sid).map(x=>({id:'db'+x.id,server:true,mine:x.user_id===session.id,by:x.username,date:new Date(x.created_at).toLocaleDateString(),stars:x.stars,worth:x.worth,crit:x.crit||{},value:x.value,dur:x.durability,owned:x.owned||'',tags:x.tags||[],text:x.body,up:0,replies:[],updates:[]}));
+   i.reviews=revs.filter(x=>x.item_id===i.sid).map(x=>({id:'db'+x.id,server:true,mine:x.user_id===session?.id,by:x.username,date:new Date(x.created_at).toLocaleDateString(),stars:x.stars,worth:x.worth,crit:x.crit||{},value:x.value,dur:x.durability,owned:x.owned||'',tags:x.tags||[],text:x.body,up:0,replies:[],updates:[]}));
    const p=profiles.find(x=>x.item_id===i.sid);if(p)Object.assign(i,{desc:p.description||'',address:p.address||'',county:p.county||'',zip:p.postal_code||'',hours:p.hours||'',phone:p.phone||'',web:p.website||'',offers:p.offerings||'',priceRange:p.price_range||''});
    {const t=totals.find(x=>x.item_id===i.sid)||{};i.yays=t.yays||0;i.nays=t.nays||0}
    i.total=(totals.find(t=>t.item_id===i.sid)||{}).total||0;const m=mine.find(v=>v.item_id===i.sid);if(m)S.rank[i.id]=m.value;else delete S.rank[i.id]}
@@ -615,13 +605,13 @@ const hosted=()=>/^https?:$/.test(location.protocol)&&live();
 async function send(text){try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);V.note='Copied.';draw()}}catch(e){if(e.name!=='AbortError'){V.note=text;draw()}}}
 let shareItem=i=>send(i.name+' on Yay or Nay? '+(score(i)==null?'No score yet.':'Score '+score(i)+', '+rated(i).length+' review(s).')+' Yay or nay?'+(hosted()?' '+location.origin+location.pathname+'#item='+q(keyOf(i)):''));
 function clicked(i,merchant){if(live()&&session)api('/rest/v1/clicks',{item_id:i.sid||null,merchant},'POST',session.access).catch(()=>{})}
-async function openLink(){const key=V.link;if(!key||!signedIn())return;V.link='';
+async function openLink(){const key=V.link;if(!key)return;V.link='';
  let i=S.items.find(x=>keyOf(x)===key);
  if(!i&&live())try{const [r]=await get('/rest/v1/items?select=category,subcategory&key=eq.'+q(key));if(r){await sync(r.category,r.subcategory,true);i=S.items.find(x=>keyOf(x)===key)}}catch(e){}
  if(i&&visible(i))open(i);else{V.note='That shared listing was not found.';draw()}}
 function invite(){const out=el('div',null,btn('Get my invite link',async()=>{try{const [r]=await api('/rest/v1/rpc/my_referral',{},'POST',session.access);
   const link=location.origin+location.pathname+'#ref='+r.code;out.replaceChildren(txt(r.joined+' friend(s) joined and verified with your link.'),txt(hosted()?link:'Your link works once the app is on a web address.','m'),hosted()?btn('Share invite',()=>send('Join me on Yay or Nay? '+link),'buy wfull'):'')}catch(e){out.append(txt(e.message,'warn'))}},'wfull gap'));return out}
-async function exportData(box){let data={device:S};if(live())try{data.server=await api('/rest/v1/rpc/export_my_data',{},'POST',session.access)}catch(e){data.server='Could not load: '+e.message}
+async function exportData(box){let data={device:S};if(live())try{data.server=await api('/rest/v1/rpc/export_my_data',{},'POST',session.access);data.profile=await api('/rest/v1/rpc/my_profile',{},'POST',session.access);data.comments=await api('/rest/v1/comments?select=item_id,body,created_at',null,'GET',session.access)}catch(e){data.server='Could not load: '+e.message}
  box.hidden=false;box.value=JSON.stringify(data);box.select();try{await navigator.clipboard.writeText(box.value)}catch(e){}}
 const signedIn=()=>!!S.user&&(live()?!!session:!S.out);
 const member=()=>signedIn();
@@ -636,15 +626,38 @@ function form(fields,label,run){const err=txt('','warn');err.role='alert';const 
  const f=el('form',{noValidate:true},fields,err,b);
  f.onsubmit=async e=>{e.preventDefault();err.textContent='';b.disabled=true;try{const m=await run();if(m)err.textContent=m}catch(x){err.textContent=x.message}b.disabled=false};return f}
 const okMail=m=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m);
-const TERMS=[['Draft','These terms are a draft and have not been reviewed by a lawyer.'],['Who can join','You must be 13 or older. One account per person.'],['Your reviews','Post only your own honest experience. No fake reviews, paid reviews, harassment, spam or vote manipulation. Say so if you have a connection to a product or business.'],['Rankings','Businesses cannot buy a higher rank or remove honest negative reviews.'],['Accounts','Accounts that break these rules can be removed. You can delete your account at any time.'],['Links','Outside links open other companies’ sites. Yay or Nay does not sell the products and earns nothing from the links today.']];
-const PRIVACY=()=>[['Draft','This policy is a draft and has not been reviewed by a lawyer.'],['What we ask for','First and last name, username, email, and any optional preferences you choose.'],['Where it is kept',live()?'Your account, listings, reviews, votes and product requests are kept on our server. Passwords are stored only in scrambled (hashed) form. Preferences, saved items and your contribution list currently stay on this device.':'In this test version, everything stays on this device. No password is collected.'],['Public','Only your username is meant to be shown with reviews. Your name and email are not.'],['Selling data','We do not sell personal information.'],['Marketing','Creating an account does not sign you up for marketing.'],['Outside links','If you open an Amazon, store or map link, that company receives the search you opened.'],['Delete','Use My Account, then Delete account and data.']];
+const TERMS=[['Updated','December 28, 2026. Written in plain language; not yet reviewed by a lawyer.'],
+['Using the app','Anyone can browse. You need an account to vote, review, save or add listings. You must be 13 or older to create one. One account per person.'],
+['Your account','Give accurate information, keep your password private, and tell us if someone else is using your account.'],
+['Your posts','Post only your own honest experience. No fake, paid or copied reviews, harassment, hate, spam, private information or vote manipulation. Say so if you are connected to a product or business. You keep ownership of what you write and allow Yay or Nay to show it in the app and in shares of it.'],
+['Comments and profiles','Comments and profile text are public. Pictures are checked before others see them. Only upload a picture you have the right to use; no adult content, private information or pictures of other people without permission.'],
+['Supporter membership','Planned and not on sale yet. When offered, members’ comments may appear in a labeled spotlight. It will not change votes, scores or review order. Price and cancellation terms will be shown before any charge.'],
+['Moderation','We may hide or remove posts, listings or accounts that break these rules. A negative review is not removed for being negative.'],
+['Rankings','Businesses and advertisers cannot buy a higher rank, a better score or removal of honest reviews.'],
+['Sponsors','A sponsor may show an image in the space labeled Sponsored. Paying for it does not change votes, scores, review order or what we remove.'],
+['What this is','Votes and reviews are opinions of members, not advice or a guarantee. Product details and prices may be wrong or out of date. Check with the seller before you buy.'],
+['Brands and links','Brand names belong to their owners; listing one does not mean it endorses us. Store and map links open other companies’ sites. We do not sell the products and earn nothing from the links today. If that changes, the app will say so.'],
+['No warranty','The app is provided as is and may change, pause or have errors. To the extent the law allows, we are not responsible for losses from relying on it.'],
+['Ending','You can delete your account at any time in My Account.'],
+['Contact','yayornayapp.hq@gmail.com']];
+const PRIVACY=()=>[['Updated','December 28, 2026. Written in plain language; not yet reviewed by a lawyer.'],
+['What we collect','To create an account: first and last name, username, email and password. When you use it: your votes, reviews, comments, likes, profile text and picture, listings, requests, reports, searches by category, and store link taps.'],
+['Browsing','You can browse without an account. Like most websites, our hosting and database services record technical details such as your IP address and browser.'],
+['On your device','Your sign-in, preferences, saved items and similar settings are kept in your browser on your device.'],
+['Who sees what','Your username appears with your reviews and comments, and your profile text, color and approved picture are public. Vote totals are public. Your name and email are not shown to other people.'],
+['Services we use','Supabase (accounts and database, in the United States), GitHub Pages (hosting) and Google Gmail (account emails). Passwords are stored only in hashed form.'],
+['Selling and marketing','We do not sell personal information. Creating an account does not sign you up for marketing.'],
+['Deleting','My Account, then Delete account and data, removes your account, profile, picture, votes, reviews, comments and likes. Listings you added stay without your account attached, and some usage records stay without your identity. Technical logs expire on the providers’ schedules.'],
+['Children','Accounts are not for children under 13. If you believe a child made one, contact us and we will delete it.'],
+['Changes','If this policy changes, the date above will change.'],
+['Contact','yayornayapp.hq@gmail.com']];
 
 function authView(add){const a=V.auth||'welcome',back=btn('‹ Back',()=>go({auth:(a==='terms'||a==='privacy')&&V.back||'welcome'}));
  if(a==='terms'||a==='privacy'){add(back,h2(a==='terms'?'Terms of Service':'Privacy Policy'),(a==='terms'?TERMS:PRIVACY()).map(([t,x])=>el('div',null,el('b',{textContent:t}),txt(x))));return}
  const legal=el('p',{className:'center'},link('Terms of Service','terms'),' · ',link('Privacy Policy','privacy'));
  const note=!live()&&txt('Test version: accounts are not on a server yet, so no password is asked for or stored.','m center');
  if(a==='welcome')return add(head('Yay or nay?','Compare. Review. Discover.'),txt('See what people who own it think, compare products and local businesses, and share your own experience.','center'),
-  btn('Create Account',()=>go({auth:'signup'}),'buy wfull'),btn('Sign In',()=>go({auth:'signin'}),'wfull gap'),txt('A free account is required.','m center'),note,legal);
+  btn('Create Account',()=>go({auth:'signup'}),'buy wfull'),btn('Sign In',()=>go({auth:'signin'}),'wfull gap'),btn('Browse without an account',()=>go({auth:null,tab:'home'}),'wfull gap'),txt('A free account is needed to vote, review or save.','m center'),note,legal);
  if(a==='signup'){
   const first=field2('First name','text','given-name',40),last=field2('Last name','text','family-name',40),user=field2('Public username','text','username',20),mail=field2('Email','email','email'),
    p1=field2('Password (10 or more characters)','password','new-password'),p2=field2('Confirm password','password','new-password'),ok=el('input',{type:'checkbox'});
@@ -714,8 +727,8 @@ function meView(add){const u=S.user,mine=S.items.filter(i=>i.reviews.some(r=>r.m
    keep(null);try{localStorage.removeItem(KEY)}catch(e){}S={custom:{cats:[],subs:[]},items:[],ups:{},hidden:{},rank:{},saved:{},models:{},recent:[],comparisons:[],owned:{},requests:[],prefs:{},country:'',state:'',city:'',theme:S.theme};V.cmp=[];V.max='';loadCustom();go({tab:'home',auth:'welcome'})},'wfull gap'+(V.wipe?' on':'')))}
 const PERSON='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
 
-function draw(){if(V.link&&signedIn())setTimeout(openLink);app.replaceChildren();const add=(...x)=>app.append(...x.flat(3).filter(x=>x!=null&&x!==false&&x!==''));
- const legal=V.auth==='terms'||V.auth==='privacy',inn=signedIn(),guest=false;
+function draw(){if(V.link)setTimeout(openLink);app.replaceChildren();const add=(...x)=>app.append(...x.flat(3).filter(x=>x!=null&&x!==false&&x!==''));
+ const legal=V.auth==='terms'||V.auth==='privacy',inn=signedIn(),guest=!inn;
  const gate=legal||V.auth==='newpass'||(!inn&&(!guest||!!V.auth));
  nav.hidden=gate;
  if(gate)return authView(add);
@@ -761,7 +774,7 @@ function feedList(){const all=pool(),byDay=a=>a.slice().sort((x,y)=>hash(dayKey(
  return byDay(all)}
 function voteView(add){
  add(h2('Yay or Nay?'),txt('Good buy or goodbye? Swipe right for Yay, left for Nay.','m'));
- add(el('div',{className:'chips'},['Daily','For you','Category','Local','Everything'].map(f=>btn(f,()=>{YN.feed=f;draw()},YN.feed===f?'on':''))));
+ add(el('div',{className:'chips'},['Daily','For you','Category','Everything'].map(f=>btn(f,()=>{YN.feed=f;draw()},YN.feed===f?'on':''))));
  if(YN.feed==='Category'){const cats=[...new Set(pool().map(i=>i.c))].sort();if(!cats.includes(YN.cat))YN.cat=cats[0];
   const sel=el('select',{ariaLabel:'Category',onchange:()=>{YN.cat=sel.value;draw()}},cats.map(c=>el('option',{value:c,textContent:c,selected:c===YN.cat})));add(sel)}
  const list=feedList(),left=list.filter(i=>!myv(i)&&!YN.skip[i.id]);
@@ -825,7 +838,7 @@ const lc=loadCustom;loadCustom=()=>{lc();fillIcons()};
 const RUDE=v=>BLOCKED.test(v.replace(/_/g,' '))||/fuck|shit|bitch|cunt|asshole|porn/i.test(v);
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;
  const box=b.closest('form,.card,main');if(!box||!/^(Post|Create account|Save update|Add update|Ask|Submit)/i.test(b.textContent))return;
- if([...box.querySelectorAll('textarea,input[aria-label="Public username"],input[aria-label="First name"]')].some(x=>RUDE(x.value))){e.preventDefault();e.stopImmediatePropagation();
+ if([...box.querySelectorAll('textarea,input[name="nickname"],input[aria-label="Public username"],input[aria-label="First name"]')].some(x=>RUDE(x.value))){e.preventDefault();e.stopImmediatePropagation();
   let m=box.querySelector('.rude');if(!m){m=txt(NOPE,'warn rude');b.after(m)}}},true);
 /* Amendment: no competitions. Independent discovery sections, comparison by the shopper's own priorities. */
 const MINV=5;
@@ -839,22 +852,18 @@ collections=()=>{const vis=seen2(),out=[],by=(l,f)=>l.sort((a,b)=>f(b)-f(a)),pro
  const loved=prods.filter(i=>tally(i).t>=MINV&&tally(i).p>=70);
  out.push(...shelf('Hidden Gems','Well liked, with only a few votes so far (5 to 25).',shown(by(loved.filter(i=>tally(i).t<=25),i=>tally(i).p))));
  out.push(...shelf('Most Loved','At least 70% Yay from 5 or more votes.',shown(by(loved.slice(),i=>tally(i).p*1000+tally(i).t))));
- out.push(...shelf('Most Discussed','Products with the most member reviews.',shown(by(prods.filter(i=>nrev(i)),nrev))));
  out.push(...shelf('Recently Added','',vis.filter(i=>/^u\d/.test(i.id)).slice(-10).reverse()));
  const rec=i=>rated(i).filter(r=>r.worth).length;
- out.push(...shelf('Community Recommendations','3 or more reviewers said yay.',shown(by(prods.filter(i=>rec(i)>=3),rec))));
+ out.push(...shelf('Most Discussed & Recommended','What members review and recommend the most.',shown(by(prods.filter(i=>nrev(i)),i=>nrev(i)+rec(i)))));
  /* budget */
  const max=S.budget||50,fit=prods.filter(i=>+i.price>0&&+i.price<=max&&(rec(i)||(tally(i).t&&tally(i).p>=50)));
  const sel=el('select',{ariaLabel:'Your budget',onchange:()=>{S.budget=+sel.value;save();draw()}},[10,25,50,100,250,500].map(v=>el('option',{value:v,textContent:'Under $'+v,selected:v===max})));
  out.push(h2('Best Finds Within Your Budget'),sel,fit.length?el('div',{className:'shelf'},shown(by(fit,i=>rec(i)+tally(i).y)).map(mini)):txt('Nothing with a reported price and a positive vote or review in this budget yet.','m'));
- if(!areaName())out.push(h2('Local Discovery'),txt('Choose your location under “Find favorites near you” to see places around you.','m'));
- out.push(...shelf('Seasonal picks','Chosen by Yay or Nay for the time of year. Not ratings.',fromSubs(PICKS[SEASON()])));
- out.push(...shelf('Everyday essentials','Chosen by Yay or Nay to get reviews started. Not ratings.',fromSubs(PICKS['Everyday essentials'])));
  if(!loved.length)out.push(txt('Hidden Gems and Most Loved appear once real votes come in.','m center'));
  return out};
 /* live: bring in the listings other members voted on or reviewed, so the sections above are not empty */
 let pulsed=0;
-async function loadPulse(){if(!live()||!session||Date.now()-pulsed<60000)return;pulsed=Date.now();
+async function loadPulse(){if(!live()||Date.now()-pulsed<60000)return;pulsed=Date.now();
  try{const[v,r]=await Promise.all([get('/rest/v1/item_votes?select=item_id&total=gt.0&order=total.desc&limit=60'),get('/rest/v1/review_feed?select=item_id&order=created_at.desc&limit=60')]);
   const ids=[...new Set([...v,...r].map(x=>x.item_id))];if(!ids.length)return;
   const rows=await get('/rest/v1/items?select=category,subcategory&removed_at=is.null&id=in.('+ids.join(',')+')');
@@ -912,6 +921,100 @@ form=function(fields,label,run){
  pw.forEach(x=>{x.addEventListener('input',check);x.addEventListener('change',check)});
  b.after(hint,el('label',{className:'check'},box,el('span',{textContent:'Show password'})));
  return f};
+
+/* Item tiles: category art with the product name, in place of a bare emoji. Not a product photo. */
+document.head.append(el('style',{textContent:`
+.deck .photo.art+h2{display:none}
+.photo.art{flex-direction:column;gap:10px;padding:14px;text-align:center}
+.photo.art i{font-style:normal;font-size:44px;width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#0006;border:2px solid #fff3}
+.photo.art b{font-size:24px;line-height:1.2;color:#fff;text-shadow:0 2px 8px #000a;max-width:100%;overflow-wrap:anywhere}`}));
+new MutationObserver(()=>document.querySelectorAll('.photo:not(.art)').forEach(p=>{
+ const name=(p.closest('.deck')||app).querySelector('h2')?.textContent;if(!name)return;
+ const icon=p.textContent;p.classList.add('art');p.replaceChildren(el('i',{textContent:icon,ariaHidden:'true'}),el('b',{textContent:name}))
+})).observe(document.getElementById(app.id)||app,{childList:true,subtree:true});
+/* Comments, likes, profiles and the planned supporter membership (live build only) */
+document.head.append(el('style',{textContent:`
+.av{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;color:#111;border:2px solid var(--l);object-fit:cover}
+.av.big{width:84px;height:84px;font-size:34px}
+.who{display:flex;gap:10px;align-items:center}.who .textlink{font-weight:800;margin:0;padding:0}
+.chip{font-size:12px;border:1px solid var(--o);color:var(--o);border-radius:99px;padding:1px 8px;white-space:nowrap}
+.cm p{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.spot{border:2px solid var(--o);border-radius:18px;padding:8px;margin:10px 0}
+#person{position:fixed;inset:0;z-index:900;background:#000c;display:flex;align-items:center;justify-content:center;padding:20px}
+#person .card{width:100%;max-width:360px;text-align:center;max-height:90vh;overflow:auto}`}));
+const PRICE={month:'$2.99 a month',year:'$24.99 a year'};
+const level=p=>p>=100?'Top Contributor':p>=25?'Regular':p>=5?'Contributor':'Newcomer';
+const rpc=(fn,body)=>api('/rest/v1/rpc/'+fn,body||{},'POST',session?.access);
+function face(o,big){if(o.avatar&&/^data:image\/jpeg;base64,/.test(o.avatar))return el('img',{className:'av'+(big?' big':''),src:o.avatar,alt:''});
+ const d=el('div',{className:'av'+(big?' big':''),textContent:(o.username||'?')[0].toUpperCase()});d.style.background=o.color||'#ff8a00';return d}
+async function showPerson(id){try{const [m]=await rpc('member_card',{p_user:id});if(!m)return;
+  const wrap=el('div',{id:'person',onclick:e=>{if(e.target===wrap)wrap.remove()}},el('div',{className:'card'},face(m,true),el('h2',{textContent:m.username}),
+   m.supporter&&el('span',{className:'chip',textContent:'★ Supporter · paid member'}),txt(level(m.points)+' · '+m.points+' like'+(m.points===1?'':'s')+' · '+m.comments+' comment'+(m.comments===1?'':'s'),'m'),
+   m.bio&&txt(m.bio),txt('Joined '+new Date(m.joined).toLocaleDateString(),'m'),btn('Close',()=>wrap.remove(),'wfull')));
+  document.getElementById('person')?.remove();document.body.append(wrap)}catch(e){V.note=e.message;draw()}}
+const drafts={};
+async function itemSid(i){if(i.sid)return i.sid;const [r]=await api('/rest/v1/items?select=id&key=eq.'+q(keyOf(i)),null,'GET',session?.access);return r?(i.sid=r.id):null}
+function commentCard(c,reload,fail){const mine=session&&c.user_id===session.id;
+ const like=btn('▲ '+c.likes,async()=>{if(!member())return join();if(mine)return;like.disabled=true;try{await rpc('toggle_like',{p_comment:c.id});await reload()}catch(e){fail(e.message);like.disabled=false}},c.liked?'on':'');
+ like.ariaLabel='Like, '+c.likes+' so far';if(mine)like.disabled=true;
+ const rep=!mine&&member()&&el('select',{ariaLabel:'Report this comment'},options(REASONS,'Report…'));
+ if(rep)rep.onchange=async()=>{if(!rep.value)return;try{await api('/rest/v1/comment_reports',{comment_id:c.id,reason:rep.value},'POST',session.access)}catch(e){if(e.status!==409)return fail('Report not sent: '+e.message)}rep.replaceWith(txt('Reported. A moderator will look at it.','m'))};
+ let sure=false;const del=mine&&btn('Delete',async()=>{if(!sure){sure=true;del.textContent='Tap again to delete';return}try{await api('/rest/v1/comments?id=eq.'+c.id,null,'DELETE',session.access);await reload()}catch(e){fail(e.message)}});
+ return el('div',{className:'card cm'},el('div',{className:'who'},face(c),el('div',null,el('button',{type:'button',className:'textlink',textContent:c.username,onclick:()=>showPerson(c.user_id)}),' ',
+   c.supporter&&el('span',{className:'chip',textContent:'Paid member'}),txt(level(c.points)+' · '+new Date(c.created_at).toLocaleDateString(),'m'))),
+  el('p',{textContent:c.body}),el('div',{className:'row'},[like,del,rep].filter(Boolean)))}
+function commentsBox(i){const list=el('div'),err=txt('','warn');err.role='alert';
+ const fail=m=>{err.textContent=m};
+ const load=async()=>{try{const id=await itemSid(i);const rows=id?await rpc('item_comments',{p_item:id}):[];
+   const spot=rows.filter(c=>c.supporter).slice(0,2),rest=rows.filter(c=>!spot.includes(c));
+   list.replaceChildren(...[spot.length&&el('div',{className:'spot'},el('b',{textContent:'★ Supporter spotlight'}),txt('From paid members. Paying does not change votes, scores or review order.','m'),spot.map(c=>commentCard(c,load,fail))),
+    ...rest.map(c=>commentCard(c,load,fail)),!rows.length&&txt('No comments yet.','m')].filter(Boolean))}catch(e){fail('Could not load comments: '+e.message)}};
+ const box=el('textarea',{rows:3,maxLength:500,placeholder:'Add a comment. Be kind and honest.',ariaLabel:'Your comment',value:drafts[i.id]||''});box.oninput=()=>drafts[i.id]=box.value;
+ const post=btn('Post comment',async()=>{const body=box.value.trim();if(!body)return box.focus();post.disabled=true;err.textContent='';
+   try{await api('/rest/v1/comments',{item_id:await serverId(i),body},'POST',session.access);box.value='';delete drafts[i.id];await load()}catch(e){fail(e.message)}post.disabled=false},'buy');
+ load();
+ return el('section',null,el('h2',{textContent:'Comments'}),member()?el('div',null,box,post):joinCard('comment and like'),err,list)}
+const socialItem=itemView;
+itemView=add=>{socialItem(add);const i=S.items.find(x=>x.id===V.id);if(i&&visible(i))add(commentsBox(i))};
+/* my profile */
+const COLORS=[['#ff8a00','Orange'],['#4f9dff','Blue'],['#54c27c','Green'],['#c77dff','Purple'],['#ff6b81','Pink'],['#f2d14c','Gold']];
+const shrink=file=>new Promise((ok,no)=>{const img=new Image(),url=URL.createObjectURL(file);
+ img.onload=()=>{const c=el('canvas',{width:128,height:128}),s=Math.min(img.width,img.height);c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,128,128);URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',.8))};
+ img.onerror=()=>{URL.revokeObjectURL(url);no(new Error('That file is not a picture we can read.'))};img.src=url});
+function profileCard(){const card=el('div',{className:'card center'},txt('Loading your profile…','m'));
+ const load=async()=>{try{const [p]=await rpc('my_profile');let picture=null;
+   const bio=el('textarea',{rows:2,maxLength:160,placeholder:'About you (160 characters)',ariaLabel:'About you',value:p.bio});
+   const color=el('select',{ariaLabel:'Profile color'},COLORS.map(([v,n])=>el('option',{value:v,textContent:n+' color'})));color.value=p.color;
+   const prev=el('div',null,p.avatar_pending&&[txt('Waiting for approval. Others cannot see it yet.','m'),face({avatar:p.avatar_pending},true)]);
+   const file=el('input',{type:'file',accept:'image/*',ariaLabel:'Choose a profile picture'});
+   const msg=txt('','warn');msg.role='alert';
+   file.onchange=async()=>{if(!file.files[0])return;try{picture=await shrink(file.files[0]);prev.replaceChildren(face({avatar:picture},true),txt('Tap Save profile to send it for approval.','m'))}catch(e){msg.textContent=e.message}};
+   const save=async pic=>{try{if(typeof RUDE==='function'&&RUDE(bio.value))throw new Error(NOPE);await rpc('save_profile',{p_bio:bio.value,p_color:color.value,p_avatar:pic});await load()}catch(e){msg.textContent=e.message}};
+   card.replaceChildren(...[face({username:S.user.username,color:p.color,avatar:p.avatar},true),el('h2',{textContent:S.user.username}),
+    p.supporter_until&&el('span',{className:'chip',textContent:'★ Supporter'}),txt(level(p.points)+' · '+p.points+' like'+(p.points===1?'':'s')+' received','m'),
+    bio,color,txt('Profile picture: no faces of children, private information or adult content. Every picture is checked before it shows.','m'),file,prev,msg,
+    btn('Save profile',()=>save(picture),'buy wfull'),(p.avatar||p.avatar_pending)&&btn('Remove picture',()=>save(''),'wfull gap')].filter(Boolean))}
+  catch(e){card.replaceChildren(txt('Could not load your profile: '+e.message,'warn'))}};
+ load();return card}
+const planCard=()=>el('div',{className:'card'},el('h2',{textContent:'Supporter membership'}),txt('Planned. Not on sale yet, and nothing is charged.','warn'),
+ txt(PRICE.month+' or '+PRICE.year+'.'),txt('• Your comments can appear in a labeled Supporter spotlight'),txt('• A Supporter badge on your profile'),txt('• You help pay for the app'),
+ txt('Profiles, pictures, comments and likes stay free. Paying never changes votes, scores or review order.','m'));
+const socialMe=meView;
+meView=add=>{if(member())add(profileCard(),planCard());socialMe(add)};
+/* one labeled sponsor space at the bottom of home. It never affects votes, scores or order. */
+document.head.append(el('style',{textContent:`
+.sponsor{margin:22px 0 6px}.sponsor small{display:block;margin-bottom:6px;opacity:.7;text-transform:uppercase;letter-spacing:.08em}
+.sponsor .slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;aspect-ratio:8/3;border:2px dashed var(--l);border-radius:16px;text-align:center;overflow:hidden}
+.sponsor img{display:block;width:100%;aspect-ratio:8/3;object-fit:cover;border-radius:16px}`}));
+let banner,bannerAt=0;
+function fillSlot(box){const b=banner;box.replaceChildren(el('small',{textContent:b?'Sponsored · '+b.name:'Sponsored'}),
+ b&&/^data:image\/jpeg;base64,/.test(b.image)&&/^https:\/\//.test(b.link)?el('a',{href:b.link,target:'_blank',rel:'sponsored noopener noreferrer'},el('img',{src:b.image,alt:'Advertisement from '+b.name}))
+ :el('div',{className:'slot'},el('b',{textContent:'Your brand here'}),txt('yayornayapp.hq@gmail.com','m')))}
+function sponsorSlot(){const box=el('aside',{className:'sponsor',ariaLabel:'Sponsored'});fillSlot(box);
+ if(Date.now()-bannerAt>60000){bannerAt=Date.now();rpc('home_banner').then(r=>{banner=r[0];document.querySelectorAll('.sponsor').forEach(fillSlot)}).catch(()=>{})}
+ return box}
+const sponsorHome=homeView;
+homeView=add=>{sponsorHome(add);if(!(V.c||V.id||V.all||V.group||V.q))add(sponsorSlot())};
 loadCustom();setTheme();splash();V.max=(S.prefs||{}).budget||'';
 {const a=new URLSearchParams(location.hash.slice(1));V.ref=(a.get('ref')||'').slice(0,20);V.link=a.get('item')||'';if(V.ref||V.link)history.replaceState(null,'',location.pathname+location.search)}if(live())resume().then(loadTrending);else draw();
 </script></body></html>
