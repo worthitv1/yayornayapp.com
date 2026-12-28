@@ -376,12 +376,8 @@ function trendingTop(){const top=listed().filter(yayCount).sort((a,b)=>yayCount(
 function discussedTop(){const a=listed().filter(i=>i.talk>0).sort((x,y)=>y.talk-x.talk||(y.talkers||0)-(x.talkers||0)).slice(0,10);
  return[h2('Most Discussed'),txt(a.length?'The most comments from members.':'No comments yet. Open a product and start the conversation.','m'),
   a.length?el('div',{className:'shelf'},a.map(i=>mini(i,'💬 '+plural(i.talk,'comment')))):null]}
-/* Top-left logo: reopens the app for the owner, links to the website for everyone else. Looks only; it grants nothing. */
-const SITE='https://yayornayapp.com/';
-let bossId='',isBoss=false;
-const reopen=()=>{scrollTo(0,0);location.reload()};
-function checkBoss(){const id=session?session.id:'';if(id===bossId)return;bossId=id;isBoss=false;if(id&&live())get('/rest/v1/roles?select=role&role=eq.owner').then(r=>{if(bossId===id)isBoss=Array.isArray(r)&&r.length>0}).catch(()=>{bossId=''})}
-const logoLink=()=>{checkBoss();return el('a',{className:'logolink',href:SITE,ariaLabel:'Yay or Nay? home',onclick:e=>{if(isBoss){e.preventDefault();reopen()}}},el('img',{src:LOGO,alt:'Yay or Nay? logo'}))};
+/* Top-left logo: links to the website for everyone. */
+const logoLink=()=>el('a',{className:'logolink',href:'https://yayornayapp.com/',ariaLabel:'Go to yayornayapp.com'},el('img',{src:LOGO,alt:'Yay or Nay? logo'}));
 const logoTitle=t=>el('div',{className:'logotitle'},logoLink(),h2(t));
 function topbar(){return el('div',{className:'topbar'},logoLink())}
 // What we will verify for each kind of product. Nothing is filled in until there is a real source.
