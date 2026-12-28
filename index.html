@@ -821,7 +821,7 @@ function draw(){if(V.link)setTimeout(openLink);app.replaceChildren();const add=(
  ({contrib:contribView,home:homeView,compare:compareView,me:meView,prefs:prefsView,settings:settingsView})[V.tab](add);
  const me=btn('Account Settings',()=>go({tab:'settings',sub:''}),['settings','me','prefs'].includes(V.tab)?'sel':'');me.insertAdjacentHTML('afterbegin',PERSON);
  nav.replaceChildren(btn('⌂ Home',home,V.tab==='home'?'sel':''),btn('⇄ Compare'+(V.cmp.length?' ('+V.cmp.length+')':''),()=>go({tab:'compare'}),V.tab==='compare'?'sel':''),me)}
-function splash(){const d=el('div',{id:'splash',role:'button',tabIndex:0,ariaLabel:'Yay or Nay? Tap to continue'},el('img',{src:LOGO,alt:''}),el('h1',{textContent:'Yay or nay?'}),txt('Compare. Review. Discover.','tag'));
+function splash(){const d=el('div',{id:'splash',role:'button',tabIndex:0,ariaLabel:'Yay or Nay? Tap to continue'},el('img',{src:LOGO,alt:''}),el('h1',{textContent:'Worth buying? You decide.'}),txt('Compare. Review. Discover.','tag'));
  d.style.cssText='position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity .4s;cursor:pointer';
  d.style.background=getComputedStyle(document.body).backgroundColor;d.querySelector('img').style.cssText='width:min(70vw,300px);height:auto;border-radius:28px';
  const close=()=>{d.style.opacity=0;d.style.pointerEvents='none';setTimeout(()=>d.remove(),400)};d.onclick=close;d.onkeydown=close;document.body.append(d);setTimeout(close,2200)}
