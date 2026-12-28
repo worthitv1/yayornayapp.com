@@ -665,11 +665,13 @@ const PRIVACY=()=>[['Updated','December 28, 2026. Written in plain language; not
 ['Changes','If this policy changes, the date above will change.'],
 ['Contact','yayornayapp.hq@gmail.com']];
 
-function authView(add){const a=V.auth||'welcome',back=btn('‹ Back',()=>go({auth:(a==='terms'||a==='privacy')&&V.back||'welcome'}));
+/* Back from an account screen: to the screen before it, or to the page you were on when you opened it. */
+const backTo=a=>{if(a==='terms'||a==='privacy')return V.back||null;if(a==='newpass'){recovery=null;return'signin'}if(a===V.entry||a==='welcome')return null;return{check:'signup',recover:'signin',resend:'signin'}[a]||'welcome'};
+function authView(add){const a=V.auth||'welcome',back=btn('‹ Back',()=>go({auth:backTo(a)}));
  if(a==='terms'||a==='privacy'){add(back,h2(a==='terms'?'Terms of Service':'Privacy Policy'),(a==='terms'?TERMS:PRIVACY()).map(([t,x])=>el('div',null,el('b',{textContent:t}),txt(x))));return}
  const legal=el('p',{className:'center'},link('Terms of Service','terms'),' · ',link('Privacy Policy','privacy'));
  const note=!live()&&txt('Test version: accounts are not on a server yet, so no password is asked for or stored.','m center');
- if(a==='welcome')return add(head('Yay or nay?','Compare. Review. Discover.'),txt('See what people who own it think, compare products and local businesses, and share your own experience.','center'),
+ if(a==='welcome')return add(back,head('Yay or nay?','Compare. Review. Discover.'),txt('See what people who own it think, compare products and local businesses, and share your own experience.','center'),
   btn('Create Account',()=>go({auth:'signup'}),'buy wfull'),btn('Sign In',()=>go({auth:'signin'}),'wfull gap'),btn('Browse without an account',()=>go({auth:null,tab:'home'}),'wfull gap'),txt('A free account is needed to vote, review or save.','m center'),note,legal);
  if(a==='signup'){
   const first=field2('First name','text','given-name',40),last=field2('Last name','text','family-name',40),user=field2('Public username','text','username',20),mail=field2('Email','email','email'),
@@ -684,7 +686,7 @@ function authView(add){const a=V.auth||'welcome',back=btn('‹ Back',()=>go({aut
    if(live()){const d=await api('/auth/v1/signup?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:m,password:p1.value,data:{username:u,first_name:f,last_name:l,terms_accepted_at:new Date().toISOString(),ref:V.ref||undefined}});
     if(d.access_token){adopt(d);go({auth:null,tab:'home'})}else go({auth:'check',mail:m});return}
    S=Object.assign(S,blank(),{user:{first:f,last:l,username:u,email:m,joined:today(),onboarded:false,since:Date.now()},out:false,guest:false});save();go({auth:null,tab:'home'})}),legal);return}
- if(a==='check')return add(head('Check your email'),txt('We sent a verification link to '+V.mail+'. Open it on this phone and you are in. Not there after a minute? Check spam or junk.','center'),btn('Sign In',()=>go({auth:'signin'}),'buy wfull'),btn('Send the email again',()=>go({auth:'resend',why:''}),'wfull gap'));
+ if(a==='check')return add(back,head('Check your email'),txt('We sent a verification link to '+V.mail+'. Open it on this phone and you are in. Not there after a minute? Check spam or junk.','center'),btn('Sign In',()=>go({auth:'signin'}),'buy wfull'),btn('Send the email again',()=>go({auth:'resend',why:''}),'wfull gap'));
  if(a==='resend'){const mail=field2('Email','email','email');mail.value=V.mail||'';return add(back,head('Get a new link'),V.why&&txt(V.why,'center'),form([mail],'Send verification link',async()=>{const m=mail.value.trim();if(!okMail(m))return'Enter a valid email address.';
    await api('/auth/v1/resend?redirect_to='+encodeURIComponent(location.origin+location.pathname),{type:'signup',email:m});return'If that account still needs verifying, a new link is on its way. Check spam too.'}),btn('Sign In',()=>go({auth:'signin'}),'wfull gap'))}
  if(a==='signin'){
@@ -696,7 +698,7 @@ function authView(add){const a=V.auth||'welcome',back=btn('‹ Back',()=>go({aut
  if(a==='recover'){const mail=field2('Email','email','email');return add(back,head('Reset password'),form([mail],'Send reset link',async()=>{if(!okMail(mail.value.trim()))return'Enter a valid email address.';
    await api('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:mail.value.trim()});return'If that email has an account, a reset link is on its way.'}))}
  if(a==='newpass'){const p1=field2('New password (10 or more characters)','password','new-password'),p2=field2('Confirm password','password','new-password');
-  return add(head('Choose a new password'),form([p1,p2],'Save password',async()=>{if(p1.value.length<10)return'Password needs at least 10 characters.';if(p1.value!==p2.value)return'Passwords do not match.';
+  return add(back,head('Choose a new password'),form([p1,p2],'Save password',async()=>{if(p1.value.length<10)return'Password needs at least 10 characters.';if(p1.value!==p2.value)return'Passwords do not match.';
    await api('/auth/v1/user',{password:p1.value},'PUT',recovery);recovery=null;go({auth:'signin'})}))}}
 
 const RETAIL={Amazon:'https://www.amazon.com/s?k=',Walmart:'https://www.walmart.com/search?q=',Target:'https://www.target.com/s?searchTerm=','Best Buy':'https://www.bestbuy.com/site/searchpage.jsp?st='};
@@ -742,6 +744,7 @@ const PERSON='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke
 
 function draw(){if(V.link)setTimeout(openLink);app.replaceChildren();const add=(...x)=>app.append(...x.flat(3).filter(x=>x!=null&&x!==false&&x!==''));
  const legal=V.auth==='terms'||V.auth==='privacy',inn=signedIn(),guest=!inn;
+ if(V.auth&&!V.wasAuth)V.entry=V.auth;V.wasAuth=V.auth;
  const gate=legal||V.auth==='newpass'||(!inn&&(!guest||!!V.auth));
  nav.hidden=gate;
  if(gate)return authView(add);
