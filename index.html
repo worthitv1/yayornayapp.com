@@ -41,6 +41,7 @@ nav button{flex:1;background:none;border:0;font-size:14px}nav button.sel{color:v
 .nearrow{display:flex;align-items:center;gap:10px}.nearrow>select,.nearrow>input{flex:1;min-width:0}.nearrow .nearpic{flex:0 0 52px;height:52px;font-size:28px}.nearcard details input,.nearcard details select{width:100%;margin-top:8px}
 .logotitle{display:flex;align-items:center;gap:12px;margin:4px 0 8px}.logotitle img{width:56px;height:56px;border-radius:13px;flex:none}.logotitle h2{margin:0;font-size:24px}
 .setgroup{background:var(--c);border:1px solid var(--l);border-radius:22px;overflow:hidden;margin:0 0 18px}.setrow{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;margin:0;padding:10px 16px;border:0;border-radius:0;background:none;color:var(--t);text-align:left;font-weight:400}.setrow+.setrow{border-top:1px solid var(--l)}.seti{display:flex;color:var(--o);flex:none}.sett{flex:1;min-width:0;font-size:17px}.sett small{display:block;color:var(--m);font-size:13px}.setc{color:var(--m);font-size:24px;line-height:1}.setblock{justify-content:space-between;margin-top:8px}
+.logolink{display:block;flex:none;line-height:0}
 </style></head><body><main id="app"></main><nav id="nav"></nav>
 <script>window.WORTHIT_BACKEND={url:'https://pdhgngiyhigqpaaoclpx.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBkaGduZ2l5aGlncXBhYW9jbHB4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzMDYyNzEsImV4cCI6MjExMzg4MjI3MX0.c5AahgHBC8dFMDVmzXL3fiMj2so1PjkHs7IdUBtX5ew'};</script>
 <script>
@@ -375,8 +376,14 @@ function trendingTop(){const top=listed().filter(yayCount).sort((a,b)=>yayCount(
 function discussedTop(){const a=listed().filter(i=>i.talk>0).sort((x,y)=>y.talk-x.talk||(y.talkers||0)-(x.talkers||0)).slice(0,10);
  return[h2('Most Discussed'),txt(a.length?'The most comments from members.':'No comments yet. Open a product and start the conversation.','m'),
   a.length?el('div',{className:'shelf'},a.map(i=>mini(i,'💬 '+plural(i.talk,'comment')))):null]}
-const logoTitle=t=>el('div',{className:'logotitle'},el('img',{src:LOGO,alt:''}),h2(t));
-function topbar(){return el('div',{className:'topbar'},el('img',{src:LOGO,alt:'Yay or Nay? logo'}))}
+/* Top-left logo: reopens the app for the owner, links to the website for everyone else. Looks only; it grants nothing. */
+const SITE='https://yayornayapp.com/';
+let bossId='',isBoss=false;
+const reopen=()=>{scrollTo(0,0);location.reload()};
+function checkBoss(){const id=session?session.id:'';if(id===bossId)return;bossId=id;isBoss=false;if(id&&live())get('/rest/v1/roles?select=role&role=eq.owner').then(r=>{if(bossId===id)isBoss=Array.isArray(r)&&r.length>0}).catch(()=>{bossId=''})}
+const logoLink=()=>{checkBoss();return el('a',{className:'logolink',href:SITE,ariaLabel:'Yay or Nay? home',onclick:e=>{if(isBoss){e.preventDefault();reopen()}}},el('img',{src:LOGO,alt:'Yay or Nay? logo'}))};
+const logoTitle=t=>el('div',{className:'logotitle'},logoLink(),h2(t));
+function topbar(){return el('div',{className:'topbar'},logoLink())}
 // What we will verify for each kind of product. Nothing is filled in until there is a real source.
 const DETAILS={'Pets':['Materials and ingredients','Animal compatibility','Size and weight guide','Durability','Safety information'],
 'Food & Drinks':['Ingredients','Nutrition facts','Allergens','Serving size','Price per serving','Flavors'],
