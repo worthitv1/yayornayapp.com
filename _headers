@@ -10,3 +10,6 @@
 /dashboard.html
   X-Robots-Tag: noindex
   Cache-Control: no-store
+/dashboard
+  X-Robots-Tag: noindex
+  Cache-Control: no-store
