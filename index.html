@@ -353,8 +353,8 @@ function featured(){const all=groups2().filter(g=>g.n!=='More services'),mine=ne
 const openGroup=g=>go(g.cats.length===1?{c:g.cats[0],s:null,group:'',all:false}:{group:g.n,all:false,c:null});
 const tile=g=>{const b=el('button',{type:'button',className:'tile',onclick:()=>openGroup(g)},el('span',{className:'ti',textContent:g.i}),el('span',{textContent:g.n}));b.style.setProperty('--tc',g.col);return b};
 function mix(){const out=[],gs=[...groups2()].sort((a,b)=>daily('m'+a.n)-daily('m'+b.n));for(const g of gs){const a=S.items.filter(i=>g.cats.includes(i.c)&&!i.city&&visible(i));if(a.length)out.push(a[daily(g.n)%a.length]);if(out.length===8)break}return out}
-function mini(i){const g=groupOf(i.c),n=rated(i).length,sc=score(i),b=el('button',{type:'button',className:'mini',onclick:()=>open(i)},el('span',{className:'pic',textContent:SUB[i.c+'|'+i.s]||g.i}),el('b',{textContent:i.name}),el('span',{className:'m',textContent:g.n+' · '+i.s}),el('span',{className:'m',textContent:n>=5?'Score '+sc:n?n+' review'+(n>1?'s':''):'No reviews yet'}));b.style.setProperty('--tc',g.col);return b}
-const shelf=(title,note,items)=>items.length?[h2(title),note&&txt(note,'m'),el('div',{className:'shelf'},items.map(mini))]:[];
+function mini(i,label){const g=groupOf(i.c),n=rated(i).length,sc=score(i),b=el('button',{type:'button',className:'mini',onclick:()=>open(i)},el('span',{className:'pic',textContent:SUB[i.c+'|'+i.s]||g.i}),el('b',{textContent:i.name}),el('span',{className:'m',textContent:g.n+' · '+i.s}),el('span',{className:'m',textContent:typeof label==='string'?label:n>=5?'Score '+sc:n?n+' review'+(n>1?'s':''):'No reviews yet'}));b.style.setProperty('--tc',g.col);return b}
+const shelf=(title,note,items)=>items.length?[h2(title),note&&txt(note,'m'),el('div',{className:'shelf'},items.map(i=>mini(i)))]:[];
 function collections(){const vis=S.items.filter(visible),proven=vis.filter(i=>rated(i).length>=5),by=a=>a.sort((x,y)=>score(y)-score(x)).slice(0,10),out=[];
  out.push(...shelf('Top Yays right now','Ranked from member reviews.',by([...proven])));
  out.push(...shelf('Explore across categories','A new mix every day. This is not a ranking.',mix()));
@@ -362,12 +362,18 @@ function collections(){const vis=S.items.filter(visible),proven=vis.filter(i=>ra
  out.push(...shelf('Recently added','',vis.filter(i=>/^u\d/.test(i.id)).slice(-10).reverse()));
  if(!proven.length)out.push(txt('“Top Yays” and “Best under” lists appear once products have 5 real reviews.','m center'));
  return out}
-// Three products from three different main categories. Most opened today first; daily picks fill any gap.
-function trendingTop(){const n=S.hits&&S.hits.day===dayKey()?S.hits.n:{},seen=new Set(),out=[];
- const add=i=>{const g=groupOf(i.c).n;if(out.length<3&&!seen.has(g)&&visible(i)&&!i.city){seen.add(g);out.push(i)}};
- Object.keys(n).sort((a,b)=>n[b]-n[a]).map(id=>S.items.find(i=>i.id===id)).filter(Boolean).forEach(add);const real=out.length;mix().forEach(add);
- const note=real>=3?'Most opened on this device today.':real?'Opened here today comes first. The rest are daily picks.':'Daily picks for now. Trending starts as products are opened.';
- return el('div',null,el('div',{className:'top3'},out.map(mini)),txt(note+(live()?' Based on this device for now.':' This test version cannot see other people yet.'),'m'))}
+// Trending = most yays from members. Daily picks fill empty spots and are labeled as picks.
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+const listed=()=>S.items.filter(i=>visible(i)&&!i.city&&!isLoc(i)&&!restricted(i.c,i.s));
+const yayCount=i=>tally(i).y;
+function trendingTop(){const top=listed().filter(yayCount).sort((a,b)=>yayCount(b)-yayCount(a)||daily(a.id)-daily(b.id)).slice(0,3),real=top.length;
+ const seen=new Set(top.map(i=>groupOf(i.c).n));for(const i of mix())if(top.length<3&&!top.includes(i)&&!seen.has(groupOf(i.c).n))top.push(i);
+ return el('div',null,txt('The most yays from members.'+(real<3?' Daily picks fill the empty spots for now.':''),'m'),
+  el('div',{className:'top3'},top.map(i=>mini(i,yayCount(i)?'👍 '+plural(yayCount(i),'yay'):'Daily pick'))))}
+// Most discussed = most comments; the number of people talking breaks ties.
+function discussedTop(){const a=listed().filter(i=>i.talk>0).sort((x,y)=>y.talk-x.talk||(y.talkers||0)-(x.talkers||0)).slice(0,10);
+ return[h2('Most Discussed'),txt(a.length?'The most comments from members.':'No comments yet. Open a product and start the conversation.','m'),
+  a.length?el('div',{className:'shelf'},a.map(i=>mini(i,'💬 '+plural(i.talk,'comment')))):null]}
 function topbar(){return el('div',{className:'topbar'},el('img',{src:LOGO,alt:'Yay or Nay? logo'}),el('span'),el('button',{type:'button',className:'gear',ariaLabel:'Settings',textContent:'⚙️',onclick:()=>go({tab:'prefs'})}))}
 // What we will verify for each kind of product. Nothing is filled in until there is a real source.
 const DETAILS={'Pets':['Materials and ingredients','Animal compatibility','Size and weight guide','Durability','Safety information'],
@@ -433,7 +439,7 @@ function homeView(add){
     const notes=[needPlace&&txt('Choose your location below, then results near you will show.','warn'),Q.best&&f.length&&!f.some(i=>rated(i).length>=5)?txt('Not enough reviews yet to say which is best. These are listings, not a ranking.','m'):null];
     const none=f.length||cars.length||subs.length?[wanted(V.q)]:BLOCKED.test(t)?[txt(NOPE,'warn')]:needPlace?[]:local?[txt('No businesses listed for that search and place yet. Yay or Nay does not make up listings.'),wanted(V.q)]:[txt('Nothing found for “'+V.q.trim()+'”.'),txt('If it fits a subcategory we already have, open that one and add it there.','m'),wanted(V.q),t.length>2&&addCategory()];
     out.append(...[chips,...notes,cars.length||subs.length?el('div',{className:'grid'},cars,subs):null,...list(f),...none,near].filter(Boolean))}
-   else out.append(...[h2("What's trending"),trendingTop(),near,around(),h2('Discover by category'),el('div',{className:'tiles'},featured().map(tile)),btn('View all categories',()=>go({all:true}),'buy wfull'),...personal(),...collections()].flat().filter(Boolean)) };
+   else out.append(...[h2("What's trending"),trendingTop(),...discussedTop(),near,around(),h2('Discover by category'),el('div',{className:'tiles'},featured().map(tile)),btn('View all categories',()=>go({all:true}),'buy wfull'),...personal(),...collections()].flat().filter(Boolean)) };
   q.oninput=()=>{V.q=q.value;res()};q.onchange=()=>{const Q=parseQuery(q.value),p=Q.place?[Q.place.city,Q.place.state||Q.place.country].filter(Boolean).join(', '):Q.near?areaName():'';
    if(p&&Q.term&&!BLOCKED.test(Q.term)){const k=Q.term+' · '+p;(S.lsearch=S.lsearch||{})[k]=(S.lsearch[k]||0)+1;save()}};res();add(topbar(),q,out,top);return}
  if(!V.s){add(h2(ICON[V.c]+'  '+V.c),txt(V.c===CAR?'Pick a make':'Pick a subcategory','m'),el('div',{className:'grid'},CATS[V.c].map(s=>btn((allowed(V.c,s)?SUB[V.c+'|'+s]:'🔒')+'  '+s,()=>go({s})))),V.c!==CAR&&addSub());return}
@@ -861,16 +867,17 @@ collections=()=>{const vis=seen2(),out=[],by=(l,f)=>l.sort((a,b)=>f(b)-f(a)),pro
  out.push(...shelf('Most Loved','At least 70% Yay from 5 or more votes.',shown(by(loved.slice(),i=>tally(i).p*1000+tally(i).t))));
  out.push(...shelf('Recently Added','',vis.filter(i=>/^u\d/.test(i.id)).slice(-10).reverse()));
  const rec=i=>rated(i).filter(r=>r.worth).length;
- out.push(...shelf('Most Discussed & Recommended','What members review and recommend the most.',shown(by(prods.filter(i=>nrev(i)),i=>nrev(i)+rec(i)))));
  if(!loved.length)out.push(txt('Hidden Gems and Most Loved appear once real votes come in.','m center'));
  return out};
 /* live: bring in the listings other members voted on or reviewed, so the sections above are not empty */
 let pulsed=0;
 async function loadPulse(){if(!live()||Date.now()-pulsed<60000)return;pulsed=Date.now();
- try{const[v,r]=await Promise.all([get('/rest/v1/item_votes?select=item_id&total=gt.0&order=total.desc&limit=60'),get('/rest/v1/review_feed?select=item_id&order=created_at.desc&limit=60')]);
-  const ids=[...new Set([...v,...r].map(x=>x.item_id))];if(!ids.length)return;
+ try{const[v,r,t]=await Promise.all([get('/rest/v1/item_votes?select=item_id&yays=gt.0&order=yays.desc&limit=60'),get('/rest/v1/review_feed?select=item_id&order=created_at.desc&limit=60'),rpc('most_discussed').catch(()=>[])]);
+  const ids=[...new Set([...v,...t,...r].map(x=>x.item_id))].slice(0,150);if(!ids.length)return;
   const rows=await get('/rest/v1/items?select=category,subcategory&removed_at=is.null&id=in.('+ids.join(',')+')');
-  for(const k of[...new Set(rows.map(x=>x.category+'|'+x.subcategory))].slice(0,30))await sync(...k.split('|'))}catch(e){}}
+  for(const k of[...new Set(rows.map(x=>x.category+'|'+x.subcategory))].slice(0,30))await sync(...k.split('|'));
+  let changed=false;for(const i of S.items){const d=t.find(x=>x.item_id===i.sid),n=d?d.comments:0;if((i.talk||0)!==n)changed=true;i.talk=n;i.talkers=d?d.people:0}
+  if(changed&&V.tab==='home'&&!V.c&&!V.q)draw()}catch(e){}}
 /* comparison */
 const PROS=['Tough / durable','Good value','Great service'];
 const critAvg=(i,k)=>{const a=rated(i).map(r=>crit(r,k)).filter(Boolean);return{n:a.length,v:avg(a)}};
@@ -968,7 +975,7 @@ function commentCard(c,reload,fail){const mine=session&&c.user_id===session.id;
   el('p',{textContent:c.body}),el('div',{className:'row'},[like,del,rep].filter(Boolean)))}
 function commentsBox(i){const list=el('div'),err=txt('','warn');err.role='alert';
  const fail=m=>{err.textContent=m};
- const load=async()=>{try{const id=await itemSid(i);const rows=id?await rpc('item_comments',{p_item:id}):[];
+ const load=async()=>{try{const id=await itemSid(i);const rows=id?await rpc('item_comments',{p_item:id}):[];i.talk=rows.length;i.talkers=new Set(rows.map(c=>c.user_id)).size;
    const spot=rows.filter(c=>c.supporter).slice(0,2),rest=rows.filter(c=>!spot.includes(c));
    list.replaceChildren(...[spot.length&&el('div',{className:'spot'},el('b',{textContent:'★ Supporter spotlight'}),txt('From paid members. Paying does not change votes, scores or review order.','m'),spot.map(c=>commentCard(c,load,fail))),
     ...rest.map(c=>commentCard(c,load,fail)),!rows.length&&txt('No comments yet.','m')].filter(Boolean))}catch(e){fail('Could not load comments: '+e.message)}};
