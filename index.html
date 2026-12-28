@@ -25,7 +25,6 @@ nav button{flex:1;background:none;border:0;font-size:14px}nav button.sel{color:v
 @media(min-width:760px){main{max-width:1040px;padding-left:24px;padding-right:24px}.grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}.cards{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}header img{width:200px}main>input,main>textarea,main>select,main>.card{max-width:620px}main>.buy{display:block}nav{justify-content:center}nav button{max-width:240px}}
 
 .topbar{display:flex;align-items:center;gap:10px;margin:0 0 12px}.topbar img{width:56px;height:56px;border-radius:15px}.topbar span{flex:1}
-.gear{width:44px;height:44px;border-radius:50%;padding:0;font-size:20px}
 .find{border-radius:28px;padding:14px 18px;box-shadow:0 4px 18px rgba(0,0,0,.14)}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 .tile{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;min-height:98px;padding:12px;border:0;border-radius:20px;text-align:left;font-size:16px;font-weight:700;color:#fff;background:linear-gradient(145deg,var(--tc),#111 150%)}
@@ -376,7 +375,7 @@ function discussedTop(){const a=listed().filter(i=>i.talk>0).sort((x,y)=>y.talk-
  return[h2('Most Discussed'),txt(a.length?'The most comments from members.':'No comments yet. Open a product and start the conversation.','m'),
   a.length?el('div',{className:'shelf'},a.map(i=>mini(i,'💬 '+plural(i.talk,'comment')))):null]}
 const logoTitle=t=>el('div',{className:'logotitle'},el('img',{src:LOGO,alt:''}),h2(t));
-function topbar(){return el('div',{className:'topbar'},el('img',{src:LOGO,alt:'Yay or Nay? logo'}),el('span'),el('button',{type:'button',className:'gear',ariaLabel:'Settings',textContent:'⚙️',onclick:()=>go({tab:'prefs'})}))}
+function topbar(){return el('div',{className:'topbar'},el('img',{src:LOGO,alt:'Yay or Nay? logo'}))}
 // What we will verify for each kind of product. Nothing is filled in until there is a real source.
 const DETAILS={'Pets':['Materials and ingredients','Animal compatibility','Size and weight guide','Durability','Safety information'],
 'Food & Drinks':['Ingredients','Nutrition facts','Allergens','Serving size','Price per serving','Flavors'],
@@ -552,7 +551,7 @@ function compareView(add){const a=byId(V.cmp);a.forEach(i=>sync(i.c,i.s));add(h2
  const d=(x,f)=>x==null?'No data':f?f(x):x,one=x=>x.toFixed(1)+' / 5';
  const rows=[['Yay or Nay Score',i=>d(score(i))],['Confidence',i=>conf(rated(i).length)],['Reviews',i=>rated(i).length],['Star average',i=>d(field(i,'stars'),one)],['Yay votes',i=>d(worthPct(i),x=>x+'%')],...[...new Set(a.flatMap(i=>criteria(i.c,i.s)))].map(k=>[k,i=>criteria(i.c,i.s).includes(k)?d(avg(rated(i).map(r=>crit(r,k)).filter(Boolean)),one):'Does not apply']),['Your vote',myVote],['Reported price',i=>i.price?'$'+i.price:'No data'],['Common tags',i=>tags(i).slice(0,2).join(', ')||'No data']];
  add(el('div',{className:'wide'},el('table',null,el('tr',null,el('th'),a.map(i=>el('th',{textContent:i.name}))),rows.map(([l,f])=>el('tr',null,el('th',{textContent:l}),a.map(i=>el('td',{textContent:f(i)})))))),
-  btn('Save comparison',()=>{if(!member())return join();const k=[...V.cmp].sort().join();S.comparisons=S.comparisons||[];if(!S.comparisons.some(c=>[...c].sort().join()===k))S.comparisons.push([...V.cmp]);save();V.note='Saved to My Account.';draw()},'buy'),V.note&&txt(V.note),
+  btn('Save comparison',()=>{if(!member())return join();const k=[...V.cmp].sort().join();S.comparisons=S.comparisons||[];if(!S.comparisons.some(c=>[...c].sort().join()===k))S.comparisons.push([...V.cmp]);save();V.note='Saved to My Activity.';draw()},'buy'),V.note&&txt(V.note),
   btn('Clear comparison',()=>{V.cmp=[];draw()}))}
 
 // Account server. Leave url and key empty for the device-only test sign-up.
@@ -632,7 +631,7 @@ const signedIn=()=>!!S.user&&(live()?!!session:!S.out);
 const member=()=>signedIn();
 const join=()=>go({auth:'welcome'});
 const joinCard=what=>el('div',{className:'card center'},txt('Create a free account to '+what+'.'),btn('Create Account',()=>go({auth:'signup'}),'buy wfull'));
-async function signOut(){V.preview=false;V.adult=false;S.guest=false;V.max='';if(live()){try{await api('/auth/v1/logout',null,'POST',session.access)}catch(e){}keep(null);S.user=null}else S.out=true;save();V.cmp=[];go({tab:'home',auth:'welcome',c:null,s:null,id:null})}
+async function signOut(scope){V.preview=false;V.adult=false;S.guest=false;V.max='';if(live()){try{await api('/auth/v1/logout?scope='+(scope||'local'),null,'POST',session.access)}catch(e){}keep(null);S.user=null}else S.out=true;save();V.cmp=[];go({tab:'home',auth:'welcome',c:null,s:null,id:null})}
 
 const field2=(label,type,auto,max)=>el('input',{type,placeholder:label,ariaLabel:label,autocomplete:auto,maxLength:max||80});
 const head=(title,sub)=>el('header',null,el('img',{src:LOGO,alt:'Yay or Nay? logo'}),el('h1',{textContent:title}),sub&&txt(sub,'tag'));
@@ -653,7 +652,7 @@ const TERMS=[['Updated','December 28, 2026. Written in plain language; not yet r
 ['What this is','Votes and reviews are opinions of members, not advice or a guarantee. Product details and prices may be wrong or out of date. Check with the seller before you buy.'],
 ['Brands and links','Brand names belong to their owners; listing one does not mean it endorses us. Store and map links open other companies’ sites. We do not sell the products and earn nothing from the links today. If that changes, the app will say so.'],
 ['No warranty','The app is provided as is and may change, pause or have errors. To the extent the law allows, we are not responsible for losses from relying on it.'],
-['Ending','You can delete your account at any time in My Account.'],
+['Ending','You can delete your account at any time in Account Settings.'],
 ['Contact','yayornayapp.hq@gmail.com']];
 const PRIVACY=()=>[['Updated','December 28, 2026. Written in plain language; not yet reviewed by a lawyer.'],
 ['What we collect','To create an account: first and last name, username, email and password. When you use it: your votes, reviews, comments, likes, profile text and picture, listings, requests, reports, searches by category, and store link taps.'],
@@ -662,7 +661,7 @@ const PRIVACY=()=>[['Updated','December 28, 2026. Written in plain language; not
 ['Who sees what','Your username appears with your reviews and comments, and your profile text, color and approved picture are public. Vote totals are public. Your name and email are not shown to other people.'],
 ['Services we use','Supabase (accounts and database, in the United States), GitHub Pages (hosting) and Google Gmail (account emails). Passwords are stored only in hashed form.'],
 ['Selling and marketing','We do not sell personal information. Creating an account does not sign you up for marketing.'],
-['Deleting','My Account, then Delete account and data, removes your account, profile, picture, votes, reviews, comments and likes. Listings you added stay without your account attached, and some usage records stay without your identity. Technical logs expire on the providers’ schedules.'],
+['Deleting','Account Settings, then Delete account and data, removes your account, profile, picture, votes, reviews, comments and likes. Listings you added stay without your account attached, and some usage records stay without your identity. Technical logs expire on the providers’ schedules.'],
 ['Children','Accounts are not for children under 13. If you believe a child made one, contact us and we will delete it.'],
 ['Changes','If this policy changes, the date above will change.'],
 ['Contact','yayornayapp.hq@gmail.com']];
@@ -709,8 +708,8 @@ function prefsView(add){const p=S.prefs||{},cats=new Set(p.cats),shops=new Set(p
  const brands=el('input',{placeholder:'e.g. KONG, Yeti, DeWalt',ariaLabel:'Preferred brands',value:p.brands||'',maxLength:200}),
   budget=el('input',{placeholder:'e.g. 50',ariaLabel:'Shopping budget',inputMode:'decimal',value:p.budget||''}),
   g=places({country:S.country||'US',state:S.state,city:S.city},false);
- const done=keepIt=>{if(keepIt){S.prefs={cats:[...cats],shops:[...shops],brands:brands.value.trim(),budget:budget.value.replace(/[^0-9.]/g,'')};S.state=g.state;S.city=g.city.value.trim();S.country=g.state||S.city||g.country!=='US'?g.country:'';V.max=S.prefs.budget}S.user.onboarded=true;save();go({tab:V.tab==='prefs'?'me':'home'})};
- add(h2('Your preferences'),txt('All optional. You can change these later.','m'),btn(document.documentElement.dataset.theme==='light'?'Use dark mode':'Use light mode',()=>{S.theme=document.documentElement.dataset.theme==='light'?'dark':'light';save();setTheme();draw()},'wfull gap'),
+ const done=keepIt=>{if(keepIt){S.prefs={cats:[...cats],shops:[...shops],brands:brands.value.trim(),budget:budget.value.replace(/[^0-9.]/g,'')};S.state=g.state;S.city=g.city.value.trim();S.country=g.state||S.city||g.country!=='US'?g.country:'';V.max=S.prefs.budget}S.user.onboarded=true;save();go({tab:V.tab==='prefs'?'settings':'home'})};
+ add(V.tab==='prefs'&&btn('‹ Back',()=>go({tab:'settings'})),h2('Your preferences'),txt('All optional. You can change these later.','m'),btn(document.documentElement.dataset.theme==='light'?'Use dark mode':'Use light mode',()=>{S.theme=document.documentElement.dataset.theme==='light'?'dark':'light';save();setTheme();draw()},'wfull gap'),
   h2('Favorite categories'),chips(Object.keys(CATS),cats,c=>ICON[c]+' '+c),h2('Brands you like'),brands,h2('Usual budget per item ($)'),budget,h2('Where you like to shop'),chips(Object.keys(RETAIL),shops),h2('Your area'),...g.all,
   btn('Save preferences',()=>done(true),'buy wfull'),btn('Skip for now',()=>done(false),'wfull gap'))}
 
@@ -719,29 +718,49 @@ function meView(add){const u=S.user,mine=S.items.filter(i=>i.reviews.some(r=>r.m
  const sec=(title,n,body)=>el('details',{className:'card'},el('summary',{textContent:title+(n==null?'':' ('+n+')')}),body);
  const items=(a,none)=>a.length?list(a):txt(none,'m');
  const reviewCount=S.items.reduce((t,i)=>t+i.reviews.filter(r=>r.mine).length,0);
- const file=el('input',{type:'file',accept:'image/*',ariaLabel:'Profile picture'});
- file.onchange=()=>{const f=file.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=el('canvas',{width:160,height:160}),m=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,160,160);u.photo=c.toDataURL('image/jpeg',.8);URL.revokeObjectURL(im.src);save();draw()};im.src=URL.createObjectURL(f)};
- const name=el('input',{value:u.username,ariaLabel:'Edit username',maxLength:20}),first=el('input',{value:u.first||'',placeholder:'First name',ariaLabel:'Edit first name'}),last=el('input',{value:u.last||'',placeholder:'Last name',ariaLabel:'Edit last name'}),err=txt('','warn');
- const out=el('textarea',{rows:5,readOnly:true,hidden:true,ariaLabel:'Your exported data'});
- add(h2('My Account'),el('div',{className:'card hero'},avatar(),el('div',null,el('b',{textContent:u.username}),txt('Member since '+u.joined,'m'),txt(u.email+' · '+(u.verified?'verified':'not verified')+' · private','m'))),
+ add(btn('‹ Back',()=>go({tab:'settings'})),h2('My Activity'),
   el('div',{className:'stats'},[['Reviews',reviewCount],['Votes',voted.length],['Saved',saved.length]].map(([l,n])=>el('div',{className:'card center'},el('b',{textContent:n}),txt(l,'m')))),
-  sec('Edit profile',null,[txt('Profile picture (stays on this device)','m'),file,!live()&&el('div',null,name,first,last,err,btn('Save profile',()=>{const n=name.value.trim();if(!/^[A-Za-z0-9_]{3,20}$/.test(n))return err.textContent='Username: 3 to 20 letters, numbers or _.';u.username=n;u.first=first.value.trim();u.last=last.value.trim();save();draw()},'buy'))].filter(Boolean).reduce((d,x)=>(d.append(x),d),el('div'))),
   sec('My Contribution List',Object.keys(S.owned||{}).length,el('div',null,btn('Add things I own or visited',()=>go({tab:'contrib'}),'wfull gap'),mineRows())),
   sec('My Reviews',mine.length,el('div',null,items(mine,'No reviews yet.'))),sec('My Votes',voted.length,el('div',null,items(voted,'No votes yet.'))),
   sec('Saved Products',saved.length,el('div',null,items(saved,'Nothing saved yet.'))),
   sec('Saved Comparisons',(S.comparisons||[]).length,el('div',null,(S.comparisons||[]).length?S.comparisons.map(c=>btn(byId(c).map(i=>i.name).join(' · '),()=>{V.cmp=[...c];go({tab:'compare'})},'wfull gap')):txt('Save one from the Compare tab.','m'))),
   sec('Browsing History',hist.length,el('div',null,items(hist,'Nothing yet.'))),
-  live()&&sec('Invite friends',null,invite()),
-  btn('Personal preferences',()=>go({tab:'prefs'}),'wfull gap'),
-  btn(document.documentElement.dataset.theme==='light'?'Use dark mode':'Use light mode',()=>{S.theme=document.documentElement.dataset.theme==='light'?'dark':'light';save();setTheme();draw()},'wfull gap'),
-  sec('Privacy and Security',null,el('div',null,link('Terms of Service','terms'),' · ',link('Privacy Policy','privacy'),btn('Export my data',()=>exportData(out),'wfull gap'),out)),
-  sec('Help and how the score works',null,el('div',null,txt('Each review counts overall stars (40%), the ratings for that kind of product or business (40%) and yay or nay (20%). Listings are ranked only after 5 reviews. The math leans every product toward a neutral 50, with the weight of 10 reviews, so one perfect review cannot beat many strong ones.'),txt('Votes are separate from the score. Nobody can pay to change either one.'),el('a',{href:'mailto:yayornayapp.hq@gmail.com',className:'link',textContent:'Email us for help'}))),
-  sec('Coming later',null,el('div',null,txt('Reputation levels, followers, helpful votes received, verified purchases, badges, collections, price alerts, notifications and two-step sign-in.','m'))),
-  btn('Sign Out',signOut,'wfull gap'),
-  V.note&&txt(V.note,'warn'),
+  live()&&sec('Invite friends',null,invite()))}
+/* Account Settings: works signed out (look, area, help) and signed in (everything). */
+const themeCard=()=>el('div',{className:'card'},el('b',{textContent:'Appearance'}),el('div',{className:'row gap'},[['dark','Dark'],['light','Light'],['system','Match my phone']].map(([k,l])=>btn(l,()=>{S.theme=k;save();setTheme();draw()},(S.theme||'dark')===k?'on':''))));
+const helpCard=()=>el('details',{className:'card'},el('summary',{textContent:'Help and how the score works'}),el('div',null,txt('Each review counts overall stars (40%), the ratings for that kind of product or business (40%) and yay or nay (20%). Listings are ranked only after 5 reviews. The math leans every product toward a neutral 50, with the weight of 10 reviews, so one perfect review cannot beat many strong ones.'),txt('Votes are separate from the score. Nobody can pay to change either one.'),el('a',{href:'mailto:yayornayapp.hq@gmail.com',className:'link',textContent:'Email us: yayornayapp.hq@gmail.com'})));
+const legalLine=()=>el('p',{className:'center'},link('Terms of Service','terms'),' · ',link('Privacy Policy','privacy'));
+function settingsView(add){
+ add(logoTitle('Account Settings'));
+ if(!member())return add(el('div',{className:'card center'},el('b',{textContent:'You are not signed in'}),txt('A free account lets you vote, comment, review and save products.','m'),btn('Create Account',()=>go({auth:'signup'}),'buy wfull'),btn('Sign In',()=>go({auth:'signin'}),'wfull gap')),themeCard(),area(draw),helpCard(),legalLine());
+ const u=S.user,sec=(title,...body)=>el('details',{className:'card'},el('summary',{textContent:title}),el('div',{className:'gap'},body.flat().filter(Boolean)));
+ const val=(label,type,auto,max,value)=>{const n=field2(label,type,auto,max);if(value)n.value=value;return n};
+ const nick=val('Nickname','text','off',20,u.username),first=val('First name','text','given-name',40,u.first),last=val('Last name','text','family-name',40,u.last);nick.autocapitalize='none';
+ const lab=(t,n)=>el('label',null,txt(t,'m'),n);
+ const nameForm=form([lab('Nickname (everyone sees this)',nick),lab('First name (private)',first),lab('Last name (private)',last)],'Save name',async()=>{const n=nick.value.trim(),f=first.value.trim(),l=last.value.trim();
+  if(!/^[A-Za-z0-9_]{3,20}$/.test(n))return'Nickname: 3 to 20 letters, numbers or _. No spaces.';if(!f||!l)return'Enter your first and last name.';if([n,f,l].some(RUDE))return NOPE;
+  if(live()){try{await api('/rest/v1/profiles?id=eq.'+session.id,{username:n,first_name:f,last_name:l},'PATCH',session.access)}catch(e){return e.status===409?'That nickname is taken. Try another one.':e.message}
+   await api('/auth/v1/user',{data:{username:n,first_name:f,last_name:l}},'PUT',session.access)}
+  Object.assign(u,{username:n,first:f,last:l});save();go({tab:'settings',note:'Name saved.'})});
+ const mail=field2('New email','email','email'),mailForm=form([txt('Now: '+u.email+'. Only you can see it.','m'),mail],'Change email',async()=>{const m=mail.value.trim();if(!okMail(m))return'Enter a valid email address.';if(m.toLowerCase()===(u.email||'').toLowerCase())return'That is already your email.';
+  await api('/auth/v1/user?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:m},'PUT',session.access);mail.value='';return'Almost done. Open the link we sent to '+m+'. You may also need to open one sent to your old email. Until then, keep signing in with '+u.email+'.'});
+ const old=field2('Current password','password','current-password'),p1=field2('New password (10 or more characters)','password','new-password'),p2=field2('Confirm new password','password','new-password');
+ const passForm=form([old,p1,p2],'Change password',async()=>{if(!old.value)return'Enter your current password.';if(p1.value.length<10)return'Password needs at least 10 characters.';if(p1.value!==p2.value)return'Passwords do not match.';if(p1.value===old.value)return'Pick a password that is different from the current one.';
+  let d;try{d=await api('/auth/v1/token?grant_type=password',{email:u.email,password:old.value})}catch(e){return e.status===400?'Your current password is not right.':e.message}
+  adopt(d);await api('/auth/v1/user',{password:p1.value},'PUT',session.access);go({tab:'settings',note:'Password changed.'})});
+ const resetBtn=btn('Forgot it? Email me a reset link',async()=>{resetBtn.disabled=true;try{await api('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:u.email});resetBtn.textContent='Sent to '+u.email}catch(e){resetBtn.disabled=false;resetBtn.textContent='Not sent: '+e.message}},'wfull gap');
+ const out=el('textarea',{rows:5,readOnly:true,hidden:true,ariaLabel:'Your exported data'});
+ const note=V.note;V.note='';
+ add(note&&el('p',{className:'card center',role:'status',textContent:note}),live()&&profileCard(),
+  btn('My reviews, votes and saved items',()=>go({tab:'me'}),'wfull gap'),btn('Shopping preferences and your area',()=>go({tab:'prefs'}),'wfull gap'),
+  sec('Name and nickname',nameForm),live()&&sec('Email',mailForm),
+  live()&&sec('Password',passForm,resetBtn),
+  themeCard(),planCard(),helpCard(),
+  sec('Privacy and your data',legalLine(),btn('Export my data',()=>exportData(out),'wfull gap'),out),
+  btn('Sign Out',()=>signOut(),'wfull gap'),live()&&btn('Sign out on all devices',()=>signOut('global'),'wfull gap'),
   btn(V.wipe?'Tap again to delete everything':'Delete account and data',async()=>{if(!V.wipe){V.wipe=true;return draw()}
    if(live())try{await api('/rest/v1/rpc/delete_my_account',{},'POST',session.access)}catch(e){V.note='Could not delete: '+e.message;V.wipe=false;return draw()}
-   keep(null);try{localStorage.removeItem(KEY)}catch(e){}S={custom:{cats:[],subs:[]},items:[],ups:{},hidden:{},rank:{},saved:{},models:{},recent:[],comparisons:[],owned:{},requests:[],prefs:{},country:'',state:'',city:'',theme:S.theme};V.cmp=[];V.max='';loadCustom();go({tab:'home',auth:'welcome'})},'wfull gap'+(V.wipe?' on':'')))}
+   V.wipe=false;keep(null);try{localStorage.removeItem(KEY)}catch(e){}S={custom:{cats:[],subs:[]},items:[],ups:{},hidden:{},rank:{},saved:{},models:{},recent:[],comparisons:[],owned:{},requests:[],prefs:{},country:'',state:'',city:'',theme:S.theme};V.cmp=[];V.max='';loadCustom();go({tab:'home',auth:'welcome'})},'wfull gap'+(V.wipe?' on':'')))}
 const PERSON='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
 
 function draw(){if(V.link)setTimeout(openLink);app.replaceChildren();const add=(...x)=>app.append(...x.flat(3).filter(x=>x!=null&&x!==false&&x!==''));
@@ -750,9 +769,9 @@ function draw(){if(V.link)setTimeout(openLink);app.replaceChildren();const add=(
  const gate=legal||V.auth==='newpass'||(!inn&&(!guest||!!V.auth));
  nav.hidden=gate;
  if(gate)return authView(add);
- if(guest&&(V.tab==='me'||V.tab==='prefs'))V.tab='home';
- ({contrib:contribView,home:homeView,compare:compareView,me:meView,prefs:prefsView})[V.tab](add);
- const me=guest?btn('Create Account',join):btn('My Account',()=>go({tab:'me'}),V.tab==='me'||V.tab==='prefs'?'sel':'');me.insertAdjacentHTML('afterbegin',PERSON);
+ if(guest&&(V.tab==='me'||V.tab==='prefs'))V.tab='settings';
+ ({contrib:contribView,home:homeView,compare:compareView,me:meView,prefs:prefsView,settings:settingsView})[V.tab](add);
+ const me=btn('Account Settings',()=>go({tab:'settings'}),['settings','me','prefs'].includes(V.tab)?'sel':'');me.insertAdjacentHTML('afterbegin',PERSON);
  nav.replaceChildren(btn('⌂ Home',home,V.tab==='home'?'sel':''),btn('⇄ Compare'+(V.cmp.length?' ('+V.cmp.length+')':''),()=>go({tab:'compare'}),V.tab==='compare'?'sel':''),me)}
 function splash(){const d=el('div',{id:'splash',role:'button',tabIndex:0,ariaLabel:'Yay or Nay? Tap to continue'},el('img',{src:LOGO,alt:''}),el('h1',{textContent:'Yay or nay?'}),txt('Compare. Review. Discover.','tag'));
  d.style.cssText='position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity .4s;cursor:pointer';
@@ -832,8 +851,6 @@ const baseDraw=draw;
 draw=()=>{const want=V.tab;if(want==='vote')V.tab='home';baseDraw();if(want==='vote'){V.tab='vote';if(nav.hidden)return;
   const keep=[...app.children].filter(e=>e.textContent.includes('Master admin'));app.replaceChildren(...keep);voteView((...x)=>app.append(...x.flat(3).filter(Boolean)));nav.firstChild.classList.remove('sel')}
  if(!nav.hidden&&nav.children.length===3){nav.children[0].after(btn('👍 Vote',()=>go({tab:'vote',id:null}),V.tab==='vote'?'sel':''))}};
-const basePrefs=prefsView;
-prefsView=add=>{basePrefs(add);add(h2('Appearance'),el('div',{className:'row'},[['dark','Dark'],['light','Light'],['system','System']].map(([k,l])=>btn(l,()=>{S.theme=k;save();setTheme();draw()},(S.theme||'dark')===k?'on':''))))};
 const dark=matchMedia('(prefers-color-scheme: light)');
 setTheme=()=>{const t=S.theme||'dark';document.documentElement.dataset.theme=t==='system'?(dark.matches?'light':'dark'):t};dark.addEventListener('change',setTheme);
 if(typeof bizPanel==='function'){const base=bizPanel;bizPanel=()=>{const d=base(),v=Object.values(S.rank),y=v.filter(x=>x===1).length;d.append(txt('Votes on this device: '+y+' Yay, '+(v.length-y)+' Nay. Unique voters, trends, referrals and fraud flags need the online server.','m'));return d}}
@@ -910,7 +927,7 @@ compareView=add=>{const a=byId(V.cmp);a.forEach(i=>sync(i.c,i.s));add(logoTitle(
   ['Your vote',i=>myv(i)===1?'Yay':myv(i)===-1?'Nay':'Not voted']];
  add(el('div',{className:'wide'},el('table',null,el('tr',null,el('th'),a.map(i=>el('th',{textContent:i.name}))),rows.map(([l,f])=>el('tr',null,el('th',{textContent:l}),a.map(i=>el('td',{textContent:f(i)})))))),
   txt('A lower Yay percentage does not by itself make a product worse. Price, purpose and your needs matter.','m'),
-  btn('Save comparison',()=>{if(!member())return join();const k=[...V.cmp].sort().join();S.comparisons=S.comparisons||[];if(!S.comparisons.some(c=>[...c].sort().join()===k))S.comparisons.push([...V.cmp]);save();V.note='Saved to My Account.';draw()},'buy'),V.note&&txt(V.note),
+  btn('Save comparison',()=>{if(!member())return join();const k=[...V.cmp].sort().join();S.comparisons=S.comparisons||[];if(!S.comparisons.some(c=>[...c].sort().join()===k))S.comparisons.push([...V.cmp]);save();V.note='Saved to My Activity.';draw()},'buy'),V.note&&txt(V.note),
   btn('Clear comparison',()=>{V.cmp=[];draw()}))};
 const pulseDraw=draw;
 draw=()=>{pulseDraw();if(V.tab==='home'&&!V.c&&!V.q)loadPulse()};
@@ -1012,8 +1029,6 @@ function profileCard(){const card=el('div',{className:'card center'},txt('Loadin
 const planCard=()=>el('div',{className:'card'},el('h2',{textContent:'Supporter membership'}),txt('Planned. Not on sale yet, and nothing is charged.','warn'),
  txt(PRICE.month+' or '+PRICE.year+'.'),txt('• Your comments can appear in a labeled Supporter spotlight'),txt('• A Supporter badge on your profile'),txt('• You help pay for the app'),
  txt('Profiles, pictures, comments and likes stay free. Paying never changes votes, scores or review order.','m'));
-const socialMe=meView;
-meView=add=>{if(member())add(profileCard(),planCard());socialMe(add)};
 /* one labeled sponsor space at the bottom of home. It never affects votes, scores or order. */
 document.head.append(el('style',{textContent:`
 .sponsor{margin:22px 0 6px}.sponsor small{display:block;margin-bottom:6px;opacity:.7;text-transform:uppercase;letter-spacing:.08em}
