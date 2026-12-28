@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Yay or Nay</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Yay or Nay? Worth buying? You decide.</title><meta name="description" content="Worth buying? You decide. See Yay or Nay votes, compare products and local businesses, and share your own experience."><meta name="theme-color" content="#0B0B0B"><link rel="canonical" href="https://yayornayapp.com/"><link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Yay or Nay"><meta property="og:type" content="website"><meta property="og:site_name" content="Yay or Nay"><meta property="og:title" content="Yay or Nay? Worth buying? You decide."><meta property="og:description" content="Worth buying? You decide. See Yay or Nay votes, compare products and local businesses, and share your own experience."><meta property="og:url" content="https://yayornayapp.com/"><meta property="og:image" content="https://yayornayapp.com/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><style>
 :root{--o:#FF8500;--g:#FFB800;--bg:#0B0B0B;--c:#1C1C1C;--l:#333;--t:#fff;--m:#a8a8a8;--w:#FFB800}
 :root[data-theme=light]{--bg:#fff;--c:#f4f4f4;--l:#ddd;--t:#0B0B0B;--m:#5c5c5c;--w:#8a4b00}:root[data-theme=light] :is(.tag,.textlink,.sel){color:#9a4a00}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:16px/1.45 -apple-system,system-ui,sans-serif}
@@ -529,7 +529,7 @@ function itemView(add){
    (r.replies||[]).map(t=>txt('↳ '+t,'m')),member()&&!live()&&rep,member()&&!live()&&btn('Post reply',()=>{if(rep.value.trim()){(r.replies=r.replies||[]).push(rep.value.trim());save();draw()}}),
    member()&&!live()&&r.mine&&[up,btn('Add long-term update',()=>{if(up.value.trim()){(r.updates=r.updates||[]).push({date:today(),text:up.value.trim()});save();draw()}})]))}
  if(!member())return add(joinCard('vote, like and review'));
- if(i.reviews.some(r=>r.mine&&r.stars))return add(txt('You already reviewed this. Use the update box above.','m'));
+ if(i.reviews.some(r=>r.mine&&r.stars))return add(txt('You already reviewed this. Thank you!','m'));
  const pick={stars:0,worth:null},cr={},tg=new Set(),keys=criteria(i.c,i.s);
  const row=(label,key,vals,names)=>{const bs=vals.map((v,k)=>btn(names[k],()=>{pick[key]=v;bs.forEach((b,j)=>b.className=vals[j]===v?'on':'')}));return el('div',null,txt(label,'m'),el('div',{className:'row tight'},bs))};
  const rate=k=>{const bs=[1,2,3,4,5].map(v=>btn(String(v),()=>{cr[k]=v;bs.forEach((b,j)=>b.className=j+1===v?'on':'')}));return el('div',{},txt(k+' (1–5)','m'),el('div',{className:'row tight'},bs))};
@@ -538,7 +538,7 @@ function itemView(add){
  const tx=el('textarea',{placeholder:'Why yay, or why nay?',rows:4,maxLength:1000}),err=txt('','warn');
  add(h2('Write a review'),row('Overall (required)','stars',five,five.map(x=>x+' ★')),row('Yay or nay? (required)','worth',[true,false],['Yay','Nay']),keys.map(rate),loc?null:owned,
   el('div',{className:'row'},(loc?['Great service','Good value','Overpriced','Long wait']:T).map(t=>{const b=btn(t,()=>{tg.has(t)?tg.delete(t):tg.add(t);b.className=tg.has(t)?'on':''});return b})),tx,err,
-  btn('Post review',()=>{if(!pick.stars||pick.worth==null)return err.textContent='Pick a star rating and Yes or No.';if(!tx.value.trim())return tx.focus();
+  btn('Post review',()=>{if(!pick.stars||pick.worth==null)return err.textContent='Pick a star rating and Yay or Nay.';if(!tx.value.trim())return tx.focus();
    const rv={id:'r'+Date.now(),mine:true,by:S.user.username,date:today(),...pick,crit:{...cr},value:cr.Value||0,dur:cr.Durability||0,owned:loc?'':owned.value,tags:[...tg],text:tx.value.trim(),up:0,replies:[],updates:[]};
    if(live())return sendReview(i,rv).catch(x=>err.textContent=x.message);i.reviews.push(rv);save();draw()},'buy'))}
 
@@ -571,6 +571,9 @@ function adopt(d){const u=d.user,m=u.user_metadata||{};V.adult=false;
 async function resume(){
  const h=new URLSearchParams(location.hash.slice(1));
  if(h.get('type')==='recovery'&&h.get('access_token')){recovery=h.get('access_token');history.replaceState(null,'',location.pathname);V.auth='newpass';return draw()}
+ if(h.get('error_code')||h.get('error')){history.replaceState(null,'',location.pathname);V.auth='resend';V.why='That email link expired or was already used. If you already verified, just sign in. Otherwise get a new link here.';return draw()}
+ if(h.get('access_token')&&h.get('refresh_token')){const at=h.get('access_token'),rt=h.get('refresh_token');history.replaceState(null,'',location.pathname);
+  try{const user=await api('/auth/v1/user',null,'GET',at);adopt({user,access_token:at,refresh_token:rt,expires_in:+h.get('expires_in')||3600});V.auth=null}catch(e){V.auth='signin'}return draw()}
  if(!session){if(S.user){S.user=null;save()}return draw()}
  if(session.expires<Date.now()+60000)try{adopt(await api('/auth/v1/token?grant_type=refresh_token',{refresh_token:session.refresh}))}
   catch(e){if(e.status){keep(null);S.user=null;save()}}
@@ -655,13 +658,15 @@ function authView(add){const a=V.auth||'welcome',back=btn('‹ Back',()=>go({aut
    if(live()){const d=await api('/auth/v1/signup?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:m,password:p1.value,data:{username:u,first_name:f,last_name:l,terms_accepted_at:new Date().toISOString(),ref:V.ref||undefined}});
     if(d.access_token){adopt(d);go({auth:null,tab:'home'})}else go({auth:'check',mail:m});return}
    S=Object.assign(S,blank(),{user:{first:f,last:l,username:u,email:m,joined:today(),onboarded:false,since:Date.now()},out:false,guest:false});save();go({auth:null,tab:'home'})}),legal);return}
- if(a==='check')return add(head('Check your email'),txt('We sent a verification link to '+V.mail+'. Open it, then sign in.','center'),btn('Sign In',()=>go({auth:'signin'}),'buy wfull'));
+ if(a==='check')return add(head('Check your email'),txt('We sent a verification link to '+V.mail+'. Open it on this phone and you are in. Not there after a minute? Check spam or junk.','center'),btn('Sign In',()=>go({auth:'signin'}),'buy wfull'),btn('Send the email again',()=>go({auth:'resend',why:''}),'wfull gap'));
+ if(a==='resend'){const mail=field2('Email','email','email');mail.value=V.mail||'';return add(back,head('Get a new link'),V.why&&txt(V.why,'center'),form([mail],'Send verification link',async()=>{const m=mail.value.trim();if(!okMail(m))return'Enter a valid email address.';
+   await api('/auth/v1/resend?redirect_to='+encodeURIComponent(location.origin+location.pathname),{type:'signup',email:m});return'If that account still needs verifying, a new link is on its way. Check spam too.'}),btn('Sign In',()=>go({auth:'signin'}),'wfull gap'))}
  if(a==='signin'){
   if(!live())return add(back,head('Sign In'),txt('Signing in with an email and password starts when the account server is connected.','center'),
    S.user?btn('Continue as '+S.user.username+' (this device)',()=>{S.out=false;S.guest=false;save();go({auth:null,tab:'home'})},'buy wfull'):btn('Create Account',()=>go({auth:'signup'}),'buy wfull'),legal);
   const mail=field2('Email','email','email'),pw=field2('Password','password','current-password');
   return add(back,head('Sign In'),form([mail,pw],'Sign In',async()=>{if(!okMail(mail.value.trim())||!pw.value)return'Enter your email and password.';
-   adopt(await api('/auth/v1/token?grant_type=password',{email:mail.value.trim(),password:pw.value}));go({auth:null,tab:'home'})}),el('p',{className:'center'},link('Forgot password?','recover')),legal)}
+   adopt(await api('/auth/v1/token?grant_type=password',{email:mail.value.trim(),password:pw.value}));go({auth:null,tab:'home'})}),el('p',{className:'center'},link('Forgot password?','recover'),' · ',link('Resend verification email','resend')),legal)}
  if(a==='recover'){const mail=field2('Email','email','email');return add(back,head('Reset password'),form([mail],'Send reset link',async()=>{if(!okMail(mail.value.trim()))return'Enter a valid email address.';
    await api('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:mail.value.trim()});return'If that email has an account, a reset link is on its way.'}))}
  if(a==='newpass'){const p1=field2('New password (10 or more characters)','password','new-password'),p2=field2('Confirm password','password','new-password');
@@ -700,8 +705,8 @@ function meView(add){const u=S.user,mine=S.items.filter(i=>i.reviews.some(r=>r.m
   btn('Personal preferences',()=>go({tab:'prefs'}),'wfull gap'),
   btn(document.documentElement.dataset.theme==='light'?'Use dark mode':'Use light mode',()=>{S.theme=document.documentElement.dataset.theme==='light'?'dark':'light';save();setTheme();draw()},'wfull gap'),
   sec('Privacy and Security',null,el('div',null,link('Terms of Service','terms'),' · ',link('Privacy Policy','privacy'),btn('Export my data',()=>exportData(out),'wfull gap'),out)),
-  sec('Help and how the score works',null,el('div',null,txt('Each review counts overall stars (40%), the ratings for that kind of product or business (40%) and yay or nay (20%). Listings are ranked only after 5 reviews. The math leans every product toward a neutral 50, with the weight of 10 reviews, so one perfect review cannot beat many strong ones.'),txt('Votes are separate from the score. Nobody can pay to change either one.'),txt('A help inbox is not set up yet.','m'))),
-  sec('Coming with the account server',null,el('div',null,txt('Shared reviews, reputation levels, followers, helpful votes received, verified purchases, badges, collections, price alerts, notifications and two-step sign-in.','m'))),
+  sec('Help and how the score works',null,el('div',null,txt('Each review counts overall stars (40%), the ratings for that kind of product or business (40%) and yay or nay (20%). Listings are ranked only after 5 reviews. The math leans every product toward a neutral 50, with the weight of 10 reviews, so one perfect review cannot beat many strong ones.'),txt('Votes are separate from the score. Nobody can pay to change either one.'),el('a',{href:'mailto:yayornayapp.hq@gmail.com',className:'link',textContent:'Email us for help'}))),
+  sec('Coming later',null,el('div',null,txt('Reputation levels, followers, helpful votes received, verified purchases, badges, collections, price alerts, notifications and two-step sign-in.','m'))),
   btn('Sign Out',signOut,'wfull gap'),
   V.note&&txt(V.note,'warn'),
   btn(V.wipe?'Tap again to delete everything':'Delete account and data',async()=>{if(!V.wipe){V.wipe=true;return draw()}
