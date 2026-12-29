@@ -13,3 +13,10 @@
 /dashboard
   X-Robots-Tag: noindex
   Cache-Control: no-store
+/badge
+  ! Content-Security-Policy
+  Content-Security-Policy: frame-ancestors *
+  X-Robots-Tag: noindex
+/badge.html
+  ! Content-Security-Policy
+  Content-Security-Policy: frame-ancestors *

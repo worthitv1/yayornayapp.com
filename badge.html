@@ -1,0 +1,8 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Rated on Yay or Nay</title>
+<style>body{margin:0;font:15px/1.25 system-ui,sans-serif;background:transparent}a{display:flex;gap:12px;align-items:center;box-sizing:border-box;height:84px;padding:10px 14px;background:#0B0B0B;color:#fff;border-radius:14px;text-decoration:none}img{width:60px;height:60px;border-radius:12px;flex:none}b{display:block;font-size:20px;color:#FFB800}small{color:#ccc;font-size:13px}span{min-width:0}</style></head>
+<body><a id="a" href="https://yayornayapp.com/" target="_blank" rel="noopener"><img src="logo.jpg" alt="Yay or Nay?"><span><b id="s">Yay or Nay?</b><small id="n">Worth buying? You decide.</small></span></a>
+<script>
+/* A brand's real score. It cannot be edited by the brand, and it goes back to the plain logo when their badge ends. */
+(async()=>{const i=+new URLSearchParams(location.search).get('i'),K={url:'https://pdhgngiyhigqpaaoclpx.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBkaGduZ2l5aGlncXBhYW9jbHB4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzMDYyNzEsImV4cCI6MjExMzg4MjI3MX0.c5AahgHBC8dFMDVmzXL3fiMj2so1PjkHs7IdUBtX5ew'};if(!i)return;try{const r=await fetch(K.url+'/rest/v1/rpc/badge_info',{method:'POST',headers:{apikey:K.key,'content-type':'application/json'},body:JSON.stringify({p_item:i})}),d=await r.json();if(!r.ok||!d)return;
+ document.getElementById('s').textContent=d.votes<10?'On Yay or Nay':Math.round(100*d.yays/d.votes)+'% say YAY';document.getElementById('n').textContent=d.votes<10?'Vote on '+d.name:d.votes.toLocaleString()+' votes on Yay or Nay'}catch(e){}})();
+</script></body></html>
