@@ -614,7 +614,7 @@ function itemView(add){
  if(i.c===CAR)add(txt('Price quotes: pending a car-buying partner.','m'));
  else if(restricted(i.c,i.s))add(txt('Reviews only. Yay or Nay does not sell or link to weapons or ammunition.','m'));
  else{const shops=loc||!member()?[]:((S.prefs||{}).shops||[]).filter(x=>RETAIL[x]);
-  const out=(label,url,m)=>{const store=m||label.replace(/^Search | ↗$/g,''),paid=!!AFFILIATE[store],a=el('a',{className:'link',target:'_blank',rel:(paid?'sponsored ':'')+'noopener noreferrer',textContent:label+(paid?' (paid link)':''),href:url});a.onclick=()=>{const code=tapCode();a.href=shopLink(store,url,code);clicked(i,store,code)};return a};
+  const out=(label,url,m)=>{const store=m||label.replace(/^Search | ↗$/g,''),paid=!!AFFILIATE[store],a=el('a',{className:'link',target:'_blank',rel:(paid?'sponsored ':'')+'noopener noreferrer',textContent:label+(paid?' (paid link)':''),href:shopLink(store,url,tapCode())});a.onclick=()=>{const code=tapCode();a.href=shopLink(store,url,code);clicked(i,store,code)};return a};
   add(loc?out('Find on Google Maps ↗','https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(i.name+' '+placeText(i)),'Google Maps'):(shops.length?shops:['Amazon']).map(x=>out('Search '+x+' ↗',RETAIL[x]+encodeURIComponent(i.name))),
    txt(paidNote(loc?[]:shops.length?shops:['Amazon']),'m'))}
  add(h2('Reviews'));
@@ -1062,7 +1062,7 @@ function feedList(){const all=pool().filter(i=>!isLoc(i)),key=dayKey()+all.lengt
  deckMemo={key,list};return list}
 /* the store link used after a skip: same tap counting and same paid-link label as on the product page */
 function buyLink(i,label){if(i.c===CAR||isLoc(i)||restricted(i.c,i.s))return null;const store=((S.prefs||{}).shops||[]).find(x=>RETAIL[x]&&(AFFILIATE[x]||!Object.keys(AFFILIATE).length))||Object.keys(AFFILIATE)[0]||'Amazon',url=RETAIL[store]+encodeURIComponent(i.name),paid=!!AFFILIATE[store];
- const a=el('a',{className:'link',target:'_blank',rel:(paid?'sponsored ':'')+'noopener noreferrer',textContent:(label||'Find it on '+store)+' ↗'+(paid?' (paid link)':''),href:url});a.onclick=()=>{const code=tapCode();a.href=shopLink(store,url,code);clicked(i,store,code)};
+ const a=el('a',{className:'link',target:'_blank',rel:(paid?'sponsored ':'')+'noopener noreferrer',textContent:(label||'Find it on '+store)+' ↗'+(paid?' (paid link)':''),href:shopLink(store,url,tapCode())});a.onclick=()=>{const code=tapCode();a.href=shopLink(store,url,code);clicked(i,store,code)};
  return[a,txt(paidNote([store]),'m')]}
 function tryCard(i){return el('div',{className:'card try center'},el('b',{textContent:'Haven’t tried '+i.name+'?'}),txt('Might you want to buy it? Then you can try it and come back to review it.','m'),buyLink(i),
  el('div',{className:'row',style:'justify-content:center'},btn(S.saved[i.id]?'★ Saved for later':'☆ Save for later',()=>{if(!member())return join();S.saved[i.id]=!S.saved[i.id];save();interest(i,'save',S.saved[i.id]);draw()},S.saved[i.id]?'on':''),btn('No thanks',()=>{YN.tried='';draw()})))}
