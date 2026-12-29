@@ -905,7 +905,7 @@ const unvote=i=>{const old=myv(i);delete S.rank[i.id];S.voted=(S.voted||[]).filt
 const sure=t=>t<5?'Very low confidence':t<30?'Low confidence':t<100?'Moderate confidence':'High confidence';
 function tally(i){const v=myv(i),y=live()?i.yays||0:v===1?1:0,n=live()?i.nays||0:v===-1?1:0,t=y+n;return{y,n,t,p:t?Math.round(100*y/t):0}}
 function ynButtons(i,after){const f=n=>()=>{cast(i,n,!after);after?after(n):draw()};
- const y=btn('👍 YAY',f(1),'yay'+(myv(i)===1?' mine':'')),n=btn('👎 NAY',f(-1),'nay'+(myv(i)===-1?' mine':''));return el('div',{className:'yn'},n,y)}
+ const y=btn('👍 YAY',f(1),'yay'+(myv(i)===1?' mine':'')),n=btn('👎 NAY',f(-1),'nay'+(myv(i)===-1?' mine':''));return el('div',{className:'yn'},y,n)}
 function verdict(i){const v=myv(i);if(!v&&!YN.reveal[i.id])return btn('See results without voting',()=>{YN.reveal[i.id]=1;draw()},'wfull gap');
  const r=tally(i);return el('div',{className:'card'},el('b',{textContent:'Community Verdict'}),
   r.t?el('div',null,el('div',{className:'bar'},el('i',{style:'width:'+r.p+'%'})),txt('Yay '+r.p+'% · Nay '+(100-r.p)+'% · '+r.t+' vote'+(r.t===1?'':'s')),txt(sure(r.t)+(live()?'. Votes show purchase opinion, not proof of ownership.':': this is only your vote. Other people’s votes need the online server.'),'m')):txt('No votes yet.','m'),
@@ -963,7 +963,7 @@ function voteView(add){
   const drop=(e,cancel)=>{if(x0==null)return;const d=e.clientX-x0;x0=null;card.style.transition='';if(!cancel&&(Math.abs(d)>90||(Math.abs(d)>50&&Math.abs(sp)>.6)))return leave(d>0?1:-1);
    card.style.transform='';yes.style.opacity=no.style.opacity=0;YN.hold=false;if(YN.late){YN.late=false;draw()}};
   card.onpointerup=e=>drop(e);card.onpointercancel=e=>drop(e,true);
-  add(el('div',{className:'stack'},left[1]&&Object.assign(face1(left[1],'under'),{ariaHidden:'true'}),card),el('div',{className:'yn'},btn('👎 NAY',()=>leave(-1),'nay'),btn('👍 YAY',()=>leave(1),'yay')),
+  add(el('div',{className:'stack'},left[1]&&Object.assign(face1(left[1],'under'),{ariaHidden:'true'}),card),el('div',{className:'yn'},btn('👍 YAY',()=>leave(1),'yay'),btn('👎 NAY',()=>leave(-1),'nay')),
    el('div',{className:'row skip'},Object.assign(btn('Skip, haven’t tried it',()=>leave(0)),{style:'flex:1'}),btn('Details',()=>open(i))));
   if(tried&&!myv(tried))add(tryCard(tried))}
  if(last&&myv(last))add(el('div',{className:'card'},el('b',{textContent:'You voted '+(myv(last)===1?'Yay':'Nay')+' on '+last.name}),live()&&last.sid&&tally(last).t>0&&txt(tally(last).p+'% Yay from '+tally(last).t+' vote'+(tally(last).t===1?'':'s'),'m'),el('div',{className:'center'},txt('How many stars?','m'),starPick(myStars(last),n=>rateIt(last,n),'Your stars for '+last.name)),el('div',{className:'row'},btn('Undo',()=>{YN.last=null;unvote(last)}),btn('Share card',()=>shareItem(last)))));
