@@ -225,6 +225,40 @@ const addSub=()=>member()?!unlocked()?creator('sub'):adder('Add subcategory','Ne
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let V={tab:'home',c:null,s:null,m:null,id:null,q:'',note:'',sort:'Best overall',who:'All',max:'',cmp:[],wipe:false};
 const app=document.getElementById('app'),nav=document.getElementById('nav');
+/* ---------- Languages. English is the default and is written in the code. Other languages live in /lang/<code>.json and are swapped in as the page is drawn. ---------- */
+const LANGS=[['en','English','English'],['es','Español','Spanish'],['fr','Français','French'],['pt','Português','Portuguese'],['de','Deutsch','German'],['zh','简体中文','Chinese, Simplified'],['hi','हिन्दी','Hindi'],['ar','العربية','Arabic'],['ja','日本語','Japanese'],['tl','Filipino','Filipino'],['ko','한국어','Korean']];
+const RTL=['ar','he','fa','ur'],LKEY='yaynay-lang';let LANG='en',WORDS=null;try{const x=localStorage.getItem(LKEY);if(LANGS.some(l=>l[0]===x))LANG=x}catch(e){}
+const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+/* {n} stands for a number, {a} {b} {c} for a name or phrase */
+const MEMO=new Map();
+function useWords(d){MEMO.clear();const exact=new Map(),pats=[];for(const k in d){if(/\{[nabcm]\}/.test(k)){const keys=[];pats.push([new RegExp('^'+esc(k).replace(/\\\{([nabcm])\\\}/g,(m,x)=>{keys.push(x);return x==='n'||x==='m'?'([\\d.,]+)':'([\\s\\S]+?)'})+'$'),keys,d[k],k.replace(/\{.\}/g,'').length])}else exact.set(k,d[k])}pats.sort((a,b)=>b[3]-a[3]);if(RTL.includes(LANG))for(const b of['Yay or Nay?','Yay or Nay'])exact.set(b,'\u200e'+b+'\u200e');WORDS={exact,pats}}
+function tr(t,deep){if(!WORDS||typeof t!=='string'||!/[A-Za-z]/.test(t))return t;const s0=t.trim();if(!s0)return t;let hit=MEMO.get(s0);if(hit===undefined){hit=find(s0,deep||0);if(MEMO.size>4000)MEMO.clear();MEMO.set(s0,hit)}return hit==null?t:t.replace(s0,()=>hit)}
+function find(s,deep){let x=WORDS.exact.get(s);if(x!=null)return x;if(deep>4)return null;
+ for(const[re,keys,out]of WORDS.pats){const m=re.exec(s);if(m){const v={};keys.forEach((k,i)=>v[k]=/[nm]/.test(k)?m[i+1]:tr(m[i+1],deep+1));return out.replace(/\{([nabcm])\}/g,(z,k)=>v[k]??z)}}
+ let m=/^([^\p{L}\p{N}“"(]+)([\s\S]+)$/u.exec(s);if(m){const y=find(m[2],deep+1);if(y!=null)return m[1]+y}
+ m=/^([\s\S]+?)([^\p{L}\p{N}.!?)”"%…:]+|:)$/u.exec(s);if(m){const y=find(m[1],deep+1);if(y!=null)return y+m[2]}
+ for(const sep of[' · ',' › ','\n']){if(s.includes(sep)){let any=false;const p=s.split(sep).map(q=>{const y=tr(q,deep+1);if(y!==q)any=true;return y});if(any)return p.join(sep)}}
+ const p=s.split(/(?<=[.!?…”]) (?=[\p{Lu}“])/u);if(p.length>1){let any=false;const o=p.map(q=>{const y=tr(q,deep+1);if(y!==q)any=true;return y});if(any)return o.join(' ')}return null}
+const SRC=new WeakMap(),ATTR=['placeholder','aria-label','alt'];
+const srcOf=n=>{const r=SRC.get(n);return r&&r.out===n.data?r.src:n.data};
+/* the English behind what is on screen, for code that looks things up by their words */
+const enText=e=>{let o='';const w=document.createTreeWalker(e,4);while(w.nextNode())o+=srcOf(w.currentNode);return o},enAttr=(e,a)=>(e._en||{})[a]&&e._en[a].out===e.getAttribute(a)?e._en[a].src:e.getAttribute(a);
+function putText(n){const pr=n.parentNode;if(!pr||/^(SCRIPT|STYLE|TEXTAREA)$/.test(pr.nodeName)||pr.closest&&pr.closest('[translate=no]'))return;const src=srcOf(n),out=tr(src);if(out!==n.data){n.data=out}if(out!==src)SRC.set(n,{src,out});else SRC.delete(n)}
+function putAttr(e){for(const a of ATTR)if(e.hasAttribute&&e.hasAttribute(a)){const src=enAttr(e,a),out=tr(src);if(out!==e.getAttribute(a))e.setAttribute(a,out);(e._en=e._en||{})[a]={src,out}}}
+function putAll(root){if(root.nodeType===3)return putText(root);if(root.nodeType!==1)return;const w=document.createTreeWalker(root,5);putAttr(root);while(w.nextNode()){const n=w.currentNode;n.nodeType===3?putText(n):putAttr(n)}}
+const langWatch=new MutationObserver(l=>{if(!WORDS)return;for(const m of l){if(m.type==='characterData')putText(m.target);else if(m.type==='attributes')putAttr(m.target);else m.addedNodes.forEach(n=>n.isConnected&&putAll(n))}});
+langWatch.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTR});
+{const D=Date.prototype;for(const k of['toLocaleDateString','toLocaleString','toLocaleTimeString']){const o=D[k];D[k]=function(l,x){return o.call(this,l||(LANG==='en'?undefined:LANG),x)}}}
+async function setLang(c){if(c!=='en'){const r=await fetch('lang/'+c+'.json?v='+LANGV);if(!r.ok)throw new Error('That language could not load. Check your connection and try again.');const d=await r.json();LANG=c;useWords(d)}else WORDS=null;
+ LANG=c;try{localStorage.setItem(LKEY,c)}catch(e){}const h=document.documentElement;h.lang=c;h.dir=RTL.includes(c)?'rtl':'ltr';h.classList.remove('langwait');putAll(document.body)}
+const LANGV=1;
+if(LANG!=='en'){document.documentElement.classList.add('langwait');const c=LANG;setLang(c).catch(()=>{document.documentElement.classList.remove('langwait')})}
+/* the picker: every language in its own words, with the English name beside it */
+function langPick(){const e=el('select',{ariaLabel:'Language'},LANGS.map(([c,n,en])=>el('option',{value:c,textContent:c==='en'?n:n+' ('+en+')'})));e.setAttribute('translate','no');e.value=LANG;const err=txt('','warn');err.setAttribute('role','status');
+ e.onchange=async()=>{e.disabled=true;err.textContent='';try{await setLang(e.value)}catch(x){e.value=LANG;err.textContent='That language could not load. Check your connection and try again.'}e.disabled=false};
+ return el('label',{className:'langpick'},el('span',{textContent:'🌐 Language'}),e,err)}
+document.head.append(Object.assign(document.createElement('style'),{textContent:'.langpick{display:block;margin:4px 0 14px}.langpick span{display:block;font-size:14px;margin-bottom:4px;opacity:.85}.langwait #app,.langwait #nav{visibility:hidden}[dir=rtl] .setc,[dir=rtl] .backbar button:first-child svg{transform:scaleX(-1)}[dir=rtl] .setrow{text-align:right}html:not([lang=en]) #nav button{font-size:12.5px;line-height:1.25;padding-inline:3px;min-width:0;flex:1 1 0;overflow-wrap:anywhere;hyphens:auto}[dir=rtl] .reel{direction:ltr}[dir=rtl] .reel .mini{direction:rtl}html:not([lang=en]) h1{overflow-wrap:anywhere;hyphens:auto}[lang=ko] body{word-break:keep-all}html:not([lang=en]) #splash h1{white-space:normal!important;max-width:88vw;margin-inline:auto;text-align:center}[dir=rtl] .sb,[dir=rtl] .sp{direction:ltr}'}));
+
 /* category names are also lookup keys, so their apostrophes and hyphens are added only when shown */
 const proper=x=>typeof x==='string'&&/Kids|Pet fr|Arts & craft k/.test(x)?x.replace('Arts & craft kits','Arts & crafts kits').replace(/\bKids (clothing|shoes|books|toys)\b/gi,'Kids’ $1').replace(/\bPet friendly\b/g,'Pet-friendly'):x;
 function el(t,p,...k){const e=document.createElement(t);p=p||{};Object.assign(e,p);if(p.textContent!=null)e.textContent=proper(p.textContent);if(p.ariaLabel)e.ariaLabel=proper(p.ariaLabel);e.append(...k.flat().filter(x=>x!=null&&x!==false&&x!=='').map(proper));return e}
@@ -494,10 +528,10 @@ function homeView(add){
    const hit=h=>{h=h.toLowerCase();if(h.includes('fragrances'))h+=' perfume perfumes cologne colognes';return ws.every(w=>h.includes(w))};
    if(t){const local=Q.place||Q.near,needPlace=Q.near&&!areaName();
     const ok=i=>{const b=isLoc(i);if(kind==='Products'?b:kind==='Businesses'&&!b)return false;if(local&&!b)return false;return Q.place?inPlace(i,Q.place):inArea(i)};
-    let f=needPlace?[]:S.items.filter(i=>ok(i)&&hit([i.name,i.c,i.s,i.desc,i.offers,...i.reviews.map(r=>r.text)].filter(Boolean).join(' ')));
+    let f=needPlace?[]:S.items.filter(i=>ok(i)&&hit([i.name,i.c,i.s,LANG!=='en'&&tr(i.c)+' '+tr(i.s),i.desc,i.offers,...i.reviews.map(r=>r.text)].filter(Boolean).join(' ')));
     if(Q.best)f.sort((a,b)=>(score(b)??-1)-(score(a)??-1));f=f.slice(0,30);
     const cars=local||kind==='Businesses'?[]:Object.keys(MODELS).flatMap(k=>models(k).filter(m=>hit(k+' '+m)).map(m=>btn(k+' '+m,()=>{record(CAR,k,m);go({c:CAR,s:k,m,id:null,q:''})}))).slice(0,30);
-    const subs=local?[]:Object.keys(CATS).flatMap(c=>CATS[c].filter(s=>hit(c+' '+s)&&(kind==='Everything'||!!LOC[c+s]===(kind==='Businesses'))).map(s=>btn(SUB[c+'|'+s]+'  '+s+' · '+c,()=>{record(c,s);go({c,s,q:''})}))).slice(0,20);
+    const subs=local?[]:Object.keys(CATS).flatMap(c=>CATS[c].filter(s=>hit(c+' '+s+(LANG==='en'?'':' '+tr(c)+' '+tr(s)))&&(kind==='Everything'||!!LOC[c+s]===(kind==='Businesses'))).map(s=>btn(SUB[c+'|'+s]+'  '+s+' · '+c,()=>{record(c,s);go({c,s,q:''})}))).slice(0,20);
     const chips=el('div',{className:'chips'},KINDS.map(k=>btn(k,()=>{V.kind=k;res()},kind===k?'on':'')));
     const notes=[needPlace&&txt('Choose your location below to see results near you.','warn'),Q.best&&f.length&&!f.some(i=>rated(i).length>=5)?txt('Not enough reviews yet to say which is best. These are listings, not a ranking.','m'):null];
     const none=f.length||cars.length||subs.length?[wanted(V.q)]:BLOCKED.test(t)?[txt(NOPE,'warn')]:needPlace?[]:local?[txt('No businesses listed for that search and place yet. Yay or Nay does not make up listings.'),wanted(V.q)]:[txt('Nothing found for “'+V.q.trim()+'”.'),txt('If it fits a subcategory we already have, open that one and add it there.','m'),wanted(V.q),t.length>2&&addCategory()];
@@ -717,7 +751,7 @@ const refCode=()=>S.ref&&Date.now()-(S.refAt||0)<2592e6?S.ref:'';
 function invite(){const box=el('div',null,txt('Loading your invites…','m center'));
  const load=async()=>{let d;try{d=await rpc('my_invites');if(!d||!d.friends)throw new Error('Sign in again and retry.')}catch(e){return box.replaceChildren(txt('Could not load your invites: '+e.message,'warn'),btn('Try again',load,'wfull'))}
   const link='https://yayornayapp.com/#ref='+d.code,ready=STORES.ios||STORES.android;
-  const words='Join me on Yay or Nay? You decide. '+link,sms=el('a',{className:'link',href:'sms:?&body='+encodeURIComponent(words),textContent:'💬 Text a friend'}),copy=btn('Copy link',async()=>{try{await navigator.clipboard.writeText(link);copy.textContent='✓ Copied'}catch(e){copy.textContent=link}});
+  const words=tr('Join me on Yay or Nay? You decide.')+' '+link,sms=el('a',{className:'link',href:'sms:?&body='+encodeURIComponent(words),textContent:'💬 Text a friend'}),copy=btn('Copy link',async()=>{try{await navigator.clipboard.writeText(link);copy.textContent='✓ Copied'}catch(e){copy.textContent=link}});
   box.replaceChildren(...[sms,el('div',{className:'two gap'},btn('More ways to share',()=>send(words)),copy),txt('Text a friend opens your messages with the invite written. Pick anyone from your contacts and send.','m'),
    txt(ready?'When a friend taps your link, it takes them straight to the app store on their phone.':'For now, tapping your link opens yayornayapp.com to sign up. Once the app is in the App Store and Google Play, the same link takes them there to download it.','m'),
    el('div',{className:'tiles3'},[[d.opens,'Opened your link'],ready?[d.store,'Went to the store']:[d.waiting,'Signing up'],[d.friends.length,'Joined']].map(([n,l])=>el('div',{className:'card'},el('b',{textContent:n}),txt(l,'m')))),
@@ -781,16 +815,16 @@ const PRIVACY=()=>[['Updated','December 28, 2026. Written in plain language; not
 /* Back from an account screen: to the screen before it, or to the page you were on when you opened it. */
 const backTo=a=>{if(a==='terms'||a==='privacy')return V.back||null;if(a==='newpass'){recovery=null;return'signin'}if(a===V.entry||a==='welcome')return null;return{check:'signup',recover:'signin',resend:'signin'}[a]||'welcome'};
 function authView(add){const a=V.auth||'welcome',back=backBar(()=>go({auth:backTo(a)}));
- if(a==='terms'||a==='privacy'){add(back,h2(a==='terms'?'Terms of Service':'Privacy Policy'),(a==='terms'?TERMS:PRIVACY()).map(([t,x])=>el('div',null,el('b',{textContent:t}),txt(x))));return}
+ if(a==='terms'||a==='privacy'){add(back,h2(a==='terms'?'Terms of Service':'Privacy Policy'),LANG!=='en'&&txt('This translation is here to help. If it differs from the English version, the English version applies.','warn'),(a==='terms'?TERMS:PRIVACY()).map(([t,x])=>el('div',null,el('b',{textContent:t}),txt(x))));return}
  const legal=el('p',{className:'center'},link('Terms of Service','terms'),' · ',link('Privacy Policy','privacy'));
  const note=!live()&&txt('Test version: accounts are not on a server yet, so no password is asked for or stored.','m center');
- if(a==='welcome')return add(back,head('Yay or Nay?','Compare. Review. Discover.'),txt('See what real owners think, compare products and local businesses, and share your own experience.','center'),
+ if(a==='welcome')return add(back,langPick(),head('Yay or Nay?','Compare. Review. Discover.'),txt('See what real owners think, compare products and local businesses, and share your own experience.','center'),
   btn('Create Account',()=>go({auth:'signup'}),'buy wfull'),btn('Sign In',()=>go({auth:'signin'}),'wfull gap'),btn('Browse without an account',()=>go({auth:null,tab:'home'}),'wfull gap'),txt('A free account is needed to vote, review or save.','m center'),note,legal);
  if(a==='signup'){
   const first=field2('First name','text','given-name',40),last=field2('Last name','text','family-name',40),user=field2('Public username','text','username',20),mail=field2('Email','email','email'),
    p1=field2('Password (10 or more characters)','password','new-password'),p2=field2('Confirm password','password','new-password'),ok=el('input',{type:'checkbox'}),code=field2('Invite code (optional)','text','off',12);code.value=refCode();code.autocapitalize='none';
   user.autocapitalize='none';
-  add(back,head('Create your account'),note,form([first,last,user,mail,live()&&[p1,p2,code,txt('If a friend invited you, they will see your nickname and the day you joined.','m')],el('label',{className:'check'},ok,el('span',{textContent:'I am 13 or older and accept the Terms of Service and Privacy Policy'}))].flat().filter(Boolean),'Create Account',async()=>{
+  add(back,langPick(),head('Create your account'),note,form([first,last,user,mail,live()&&[p1,p2,code,txt('If a friend invited you, they will see your nickname and the day you joined.','m')],el('label',{className:'check'},ok,el('span',{textContent:'I am 13 or older and accept the Terms of Service and Privacy Policy'}))].flat().filter(Boolean),'Create Account',async()=>{
    const f=first.value.trim(),l=last.value.trim(),u=user.value.trim(),m=mail.value.trim();
    if(!f||!l)return'Enter your first and last name.';if(!/^[A-Za-z0-9_]{3,20}$/.test(u))return'Username: 3 to 20 letters, numbers or _.';
    if(!okMail(m))return'Enter a valid email address.';
@@ -806,7 +840,7 @@ function authView(add){const a=V.auth||'welcome',back=backBar(()=>go({auth:backT
   if(!live())return add(back,head('Sign In'),txt('Signing in with an email and password starts when the account server is connected.','center'),
    S.user?btn('Continue as '+S.user.username+' (this device)',()=>{S.out=false;S.guest=false;save();go({auth:null,tab:'home'})},'buy wfull'):btn('Create Account',()=>go({auth:'signup'}),'buy wfull'),legal);
   const mail=field2('Email','email','email'),pw=field2('Password','password','current-password');
-  return add(back,head('Sign In'),form([mail,pw],'Sign In',async()=>{if(!okMail(mail.value.trim())||!pw.value)return'Enter your email and password.';
+  return add(back,langPick(),head('Sign In'),form([mail,pw],'Sign In',async()=>{if(!okMail(mail.value.trim())||!pw.value)return'Enter your email and password.';
    adopt(await api('/auth/v1/token?grant_type=password',{email:mail.value.trim(),password:pw.value}));go({auth:null,tab:'home'})}),el('p',{className:'center'},link('Forgot password?','recover'),' · ',link('Resend verification email','resend')),legal)}
  if(a==='recover'){const mail=field2('Email','email','email');return add(back,head('Reset password'),form([mail],'Send reset link',async()=>{if(!okMail(mail.value.trim()))return'Enter a valid email address.';
    await api('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:mail.value.trim()});return'If that email has an account, a reset link is on its way.'}))}
@@ -848,7 +882,7 @@ const setOpt=(k,v)=>{S.opt=Object.assign({},S.opt,{[k]:v});save();applyOpt();dra
 const applyOpt=()=>{app.style.zoom=({big:1.12,bigger:1.25})[opt('size')]||''};
 const blocked=id=>!!(S.blocked||{})[id];
 const block=(id,name)=>{S.blocked=Object.assign({},S.blocked,{[id]:name});save();V.note=name+' is blocked. You can undo this in Account Settings under Safety.';draw()};
-const ICONS={mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 7l8 6 8-6"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',chart:'<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',person:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',tag:'<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="8" cy="8" r="1.4"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',sliders:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',star:'<path d="M12 3l2.700 5.700 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3 1.200-6.200L3 9.500l6.300-.8z"/>',phone:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',box:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/>',gift:'<rect x="3" y="9" width="18" height="12" rx="1"/><path d="M12 9v12M3 14h18M12 9C9 9 7 8 7 6s3-3 5 3c2-6 5-5 5-3s-2 3-5 3"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.4-1 .9-1 1.700M12 17h.01"/>',doc:'<path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h7"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',out:'<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>'};
+const ICONS={globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 7l8 6 8-6"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',chart:'<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',person:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',tag:'<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="8" cy="8" r="1.4"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',sliders:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',star:'<path d="M12 3l2.700 5.700 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3 1.200-6.200L3 9.500l6.300-.8z"/>',phone:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',box:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/>',gift:'<rect x="3" y="9" width="18" height="12" rx="1"/><path d="M12 9v12M3 14h18M12 9C9 9 7 8 7 6s3-3 5 3c2-6 5-5 5-3s-2 3-5 3"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.4-1 .9-1 1.700M12 17h.01"/>',doc:'<path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h7"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',out:'<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>'};
 const setRow=(icon,label,sub,run)=>{const b=el('button',{type:'button',className:'setrow',onclick:run},el('span',{className:'seti'}),el('span',{className:'sett'},el('span',{textContent:label}),sub&&el('small',{textContent:sub})),el('span',{className:'setc',textContent:'›',ariaHidden:'true'}));
  b.firstChild.innerHTML='<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[icon]+'</svg>';return b};
 const setGroup=(...rows)=>el('div',{className:'setgroup'},rows.flat().filter(Boolean));
@@ -886,6 +920,7 @@ const PAGES={
  plan:['Membership',()=>[planCard()],1],
  extras:['Emails and offers',()=>extrasPage(),1],
  soon:['Coming soon',()=>soonPage()],
+ language:['Language',()=>[el('div',{className:'card'},langPick(),txt('This changes the menus, buttons and categories. Product names, reviews and comments stay in the language people wrote them in.','m'))]],
  invite:['Invite friends',()=>[invite()],1],
  data:['Data controls',()=>{const out=el('textarea',{rows:5,readOnly:true,hidden:true,ariaLabel:'Your exported data'}),said=txt('','m');said.setAttribute('role','status');return[
   el('div',{className:'card'},el('b',{textContent:'Export my data'}),txt('Saves a file you can read, with your profile, votes, reviews, comments and settings.','m'),btn('Export my data',()=>exportData(out,said),'wfull gap'),said,out),
@@ -914,9 +949,9 @@ function settingsView(add){const inn=member(),p=PAGES[V.sub];
  if(p&&(inn||!p[2])){const note=V.note;V.note='';return add(backBar(()=>{armed='';go({tab:'settings',sub:''})}),el('h1',{className:'pagetitle',textContent:p[0]}),note&&el('p',{className:'card center',role:'status',textContent:note}),p[1]())}
  const u=S.user;armed='';
  add(logoTitle('Account Settings'),V.note&&txt(V.note,'center'),inn&&ownerRow(),
-  inn?setGroup(setRow('chart','My Account','Your stats, activity, reviews and invites',page('account')),live()&&soon().length&&setRow('clock','Coming soon','Free products, polls, giveaways and more',page('soon')),setRow('person',u.username,'Picture, bio, color, name and nickname',page('profile')),setRow('star','Membership',isOn('supporter')?PRICE.month:'Coming soon',page('plan')),live()&&setRow('mail','Emails and offers',isOn('email')?'Weekly Top Yays email'+(S.extras&&S.extras.email?': on':''):'Offers from brands',page('extras')))
+  inn?setGroup(setRow('chart','My Account','Your stats, activity, reviews and invites',page('account')),live()&&soon().length&&setRow('clock','Coming soon','Free products, polls, giveaways and more',page('soon')),setRow('globe','Language',LANGS.find(l=>l[0]===LANG)[1],page('language')),setRow('person',u.username,'Picture, bio, color, name and nickname',page('profile')),setRow('star','Membership',isOn('supporter')?PRICE.month:'Coming soon',page('plan')),live()&&setRow('mail','Emails and offers',isOn('email')?'Weekly Top Yays email'+(S.extras&&S.extras.email?': on':''):'Offers from brands',page('extras')))
    :el('div',{className:'card center'},el('b',{textContent:'You are not signed in'}),txt('A free account lets you vote, comment, review and save products.','m'),btn('Create Account',()=>go({auth:'signup'}),'buy wfull'),btn('Sign In',()=>go({auth:'signin'}),'wfull gap')),
-  !inn&&live()&&soon().length&&setGroup(setRow('clock','Coming soon','Free products, polls, giveaways and more',page('soon'))),
+  !inn&&setGroup(live()&&soon().length&&setRow('clock','Coming soon','Free products, polls, giveaways and more',page('soon')),setRow('globe','Language',LANGS.find(l=>l[0]===LANG)[1],page('language'))),
   setGroup(inn&&setRow('tag','Shopping preferences','Categories, brands, budget and stores',()=>go({tab:'prefs'})),setRow('phone','Set Location',areaName()||'Not set',page('area'))),
   setGroup(setRow('sliders','General','Appearance, text size, start screen',page('general')),setRow('shield','Safety','Comments, blocked people, reporting',page('safety')),
    inn&&setRow('lock','Security and sign-in','Email, password, devices',page('security')),setRow('box','History and storage','Browsing, searches, saved comparisons',page('storage')),inn&&setRow('eye','Data controls','Export or delete your account',page('data'))),
@@ -986,7 +1021,7 @@ const starSum=i=>{const t=starStat(i);return t.n?el('p',{className:'m'},starBar(
 /* good or bad first, then stars */
 function rateBox(i){const v=myv(i),st=myStars(i),done=i.reviews.some(r=>r.mine&&r.stars);
  return el('div',{className:'card rate'},el('b',{textContent:isLoc(i)?'1. Was it good or bad?':'1. Was this product good or bad?'}),ynButtons(i),el('b',{textContent:'2. How many stars?'}),starPick(st,n=>rateIt(i,n),'Your stars for '+i.name),starSum(i),
-  v&&st&&!done?btn('Add a written review (optional)',()=>[...app.querySelectorAll('h2')].find(x=>x.textContent==='Write a review')?.scrollIntoView(),'wfull gap'):null,
+  v&&st&&!done?btn('Add a written review (optional)',()=>[...app.querySelectorAll('h2')].find(x=>enText(x)==='Write a review')?.scrollIntoView(),'wfull gap'):null,
   st&&!done?btn('Remove my stars',()=>rateIt(i,0),'textlink'):null)}
 const pool=()=>S.items.filter(i=>visible(i)&&!restricted(i.c,i.s));
 /* One endless deck, reshuffled every day. It walks through the categories so two similar things rarely follow each other. */
@@ -1152,7 +1187,7 @@ const revCard=({r,i})=>el('div',{className:'card rev'},el('button',{className:'o
  el('div',{className:'row'},favBtn(r),btn(r.mine?'Open my review':'See product',()=>open(i),'small')));
 const okRev=a=>a.filter(({r,i})=>visible(i)&&!S.hidden[r.id]&&!(r.uid&&blocked(r.uid)));
 const line=(i,label,run,cls)=>el('div',{className:'card todo'},el('span',{className:'emo',textContent:emo(i),ariaHidden:'true'}),el('button',{className:'open',type:'button',onclick:()=>open(i)},el('b',{textContent:i.name}),el('div',{className:'m',textContent:i.s+(isLoc(i)?' · '+placeText(i):'')}),starText(i)&&el('div',{className:'starline',textContent:starText(i)})),Object.assign(btn(label,run,cls),{ariaLabel:label+': '+i.name}));
-function writeReview(i){open(i);const h=[...app.querySelectorAll('h2')].find(x=>x.textContent==='Write a review')||[...app.querySelectorAll('.card')].find(x=>/Create a free account/.test(x.textContent));if(h)h.scrollIntoView()}
+function writeReview(i){open(i);const h=[...app.querySelectorAll('h2')].find(x=>enText(x)==='Write a review')||[...app.querySelectorAll('.card')].find(x=>/Create a free account/.test(enText(x)));if(h)h.scrollIntoView()}
 /* search box that lists products under it; run() decides what a tap does */
 function finder(hint,key,label,run,cls){const box=el('input',{type:'search',className:'find',placeholder:hint,ariaLabel:hint,value:V[key]||'',maxLength:60}),out=el('div');
  const show=()=>{V[key]=box.value;const t=words(box.value.toLowerCase().trim());out.replaceChildren(...(t.length?(a=>a.length?a.map(i=>line(i,label(i),()=>run(i),cls)):[txt('No match yet. Try fewer words.','m'),member()&&wanted(box.value)].filter(Boolean))(S.items.filter(i=>visible(i)&&t.every(w=>(i.name+' '+i.s+' '+i.c+' '+(i.city||'')).toLowerCase().includes(w))).slice(0,8)):[]))};
@@ -1366,12 +1401,12 @@ const sponsorHome=homeView;
 homeView=add=>{sponsorHome(add);if(!(V.c||V.id||V.all||V.group||V.q))add(sponsorSlot())};
 /* Screen readers and keyboards: a new page puts focus on its heading; a redraw keeps focus where it was; notes and votes are spoken. */
 const say=t=>{let d=document.getElementById('say');if(!d){d=el('div',{id:'say'});d.setAttribute('aria-live','polite');document.body.append(d)}d.textContent='';setTimeout(()=>{d.textContent=t},60)};
-const nameOf=e=>e.tagName+'|'+(e.ariaLabel||e.getAttribute('aria-label')||e.textContent).replace(/[\d✓()]+/g,'').trim();
+const nameOf=e=>e.tagName+'|'+(enAttr(e,'aria-label')||enText(e)).replace(/[\d✓()]+/g,'').trim();
 const placeKey=()=>[V.tab,V.sub,V.auth,V.c,V.s,V.m,V.id,V.group,V.all].join('|');
 let lastPlace=null,lastNote='';const plainDraw=draw;
 draw=()=>{const a=document.activeElement,inside=a&&a!==document.body&&(app.contains(a)||nav.contains(a)),k=inside&&/^(BUTTON|SELECT|A|SUMMARY)$/.test(a.tagName)&&nameOf(a),all=k&&[...document.querySelectorAll(a.tagName)].filter(x=>nameOf(x)===k).indexOf(a),tag=k&&a.tagName;
- plainDraw();const p=placeKey(),h=app.querySelector('h1,h2'),t=V.tab==='vote'?'Vote':h?h.textContent.trim():'';
- document.title=(V.tab==='home'&&!V.c&&!V.auth&&!V.group&&!V.all||!t?'':t+' · ')+'Yay or Nay?';
+ plainDraw();const p=placeKey(),h=app.querySelector('h1,h2'),t=V.tab==='vote'?'Vote':h?enText(h).trim():'';
+ document.title=tr(V.tab==='home'&&!V.c&&!V.auth&&!V.group&&!V.all||!t?'':t+' · ')+'Yay or Nay?';
  if(lastPlace!==null&&p!==lastPlace&&h){h.tabIndex=-1;h.focus({preventScroll:true})}
  else if(k&&!document.contains(a)){const m=[...document.querySelectorAll(tag)].filter(x=>nameOf(x)===k);(m[all]||m[0])?.focus({preventScroll:true})}
  lastPlace=p;if(V.note&&V.note!==lastNote)say(V.note);lastNote=V.note};
@@ -1416,7 +1451,7 @@ function googleAd(){const c=CFG.ads;if(!c||(S.about&&S.about.age_band==='13-17')
  const i=el('ins',{className:'adsbygoogle',style:'display:block;min-height:100px'});i.dataset.adClient=c.client;i.dataset.adSlot=c.slot;i.dataset.adFormat='auto';i.dataset.fullWidthResponsive='true';setTimeout(()=>{if(i.isConnected)try{window.adsbygoogle.push({})}catch(e){}});return el('aside',{className:'sponsor',ariaLabel:'Advertisement'},el('small',{textContent:'Advertisement'}),i)}
 const earnHome=homeView;
 homeView=add=>{earnHome(add);if(V.id||V.all||V.group||V.q)return;if(V.c){const h=app.querySelector('h2');if(h&&!restricted(V.c,V.s||''))h.after(adSlot('cat',{p_category:V.c}));return}
- const at=[...app.querySelectorAll('h2')].find(x=>x.textContent==='Discover by category');if(!at)return;
+ const at=[...app.querySelectorAll('h2')].find(x=>enText(x)==='Discover by category');if(!at)return;
  at.before(adSlot('home',{p_state:S.state||null,p_city:S.city||null}));loadOffers();
  if(OFFERS.length){const n=OFFERS.filter(p=>!p.mine),mineFirst=[...n].sort((a,b)=>((S.extras||{}).wants||[]).includes(b.kind)-((S.extras||{}).wants||[]).includes(a.kind));if(n.length)at.before(h2('Offers from brands'),offerCard(mineFirst[0]),n.length>1?btn('See all '+n.length+' offers',()=>member()?go({tab:'settings',sub:'extras'}):join(),'wfull gap'):'')}
  const g=googleAd();if(g)add(g);
