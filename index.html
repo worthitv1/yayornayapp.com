@@ -61,7 +61,7 @@ summary{min-height:28px;padding:3px 0}.who .textlink{min-height:28px}:root[data-
 .reel .mini.mid{border-color:var(--o);box-shadow:0 0 0 1px var(--o),0 6px 22px #ff850055}.reel .pic{transition:font-size .3s}.reel .mid .pic{font-size:54px}
 .stack{position:relative;margin:10px 0 0}.stack .deck{transition:transform .28s ease,opacity .28s;position:relative;overflow:hidden;padding:14px}.stack .under{position:absolute;inset:0;transform:translateY(12px) scale(.94);opacity:.55;pointer-events:none}.stack .top.fresh{animation:rise .24s ease-out}
 .stack .photo{height:min(215px,26vh)}.stamp{position:absolute;top:26px;z-index:2;font-size:34px;font-weight:900;padding:2px 14px;border:5px solid;border-radius:12px;opacity:0;pointer-events:none;background:#000b}.stamp.y{left:22px;color:#5fd38a;transform:rotate(-14deg)}.stamp.n{right:22px;color:#ff7a70;transform:rotate(14deg)}
-.yn+.skip{margin-top:0}.try b{font-size:17px}
+.yn+.skip{margin-top:0;flex-direction:column;align-items:stretch}.try b{font-size:17px}
 button{transition:transform .12s}button:active{transform:scale(.96)}.sp:active,.reel button:active{transform:none}
 #app{overflow-x:clip}.enter{animation:enter .26s ease-out}@keyframes enter{from{opacity:0;transform:translateY(10px)}}@keyframes rise{from{transform:translateY(12px) scale(.94)}}
 </style></head><body><main id="app"></main><nav id="nav" aria-label="Main"></nav><div id="say" role="status" aria-live="polite"></div>
@@ -964,7 +964,7 @@ function voteView(add){
    card.style.transform='';yes.style.opacity=no.style.opacity=0;YN.hold=false;if(YN.late){YN.late=false;draw()}};
   card.onpointerup=e=>drop(e);card.onpointercancel=e=>drop(e,true);
   add(el('div',{className:'stack'},left[1]&&Object.assign(face1(left[1],'under'),{ariaHidden:'true'}),card),el('div',{className:'yn'},btn('👍 YAY',()=>leave(1),'yay'),btn('👎 NAY',()=>leave(-1),'nay')),
-   el('div',{className:'row skip'},Object.assign(btn('Skip, haven’t tried it',()=>leave(0)),{style:'flex:1'}),btn('Details',()=>open(i))));
+   el('div',{className:'row skip'},btn('Skip, haven’t tried it',()=>leave(0)),btn('Details',()=>open(i))));
   if(tried&&!myv(tried))add(tryCard(tried))}
  if(last&&myv(last))add(el('div',{className:'card'},el('b',{textContent:'You voted '+(myv(last)===1?'Yay':'Nay')+' on '+last.name}),live()&&last.sid&&tally(last).t>0&&txt(tally(last).p+'% Yay from '+tally(last).t+' vote'+(tally(last).t===1?'':'s'),'m'),el('div',{className:'center'},txt('How many stars?','m'),starPick(myStars(last),n=>rateIt(last,n),'Your stars for '+last.name)),el('div',{className:'row'},btn('Undo',()=>{YN.last=null;unvote(last)}),btn('Share card',()=>shareItem(last)))));
  const k=S.streak;if(k&&k.n>1&&Date.now()-new Date(k.d+'T00:00')<1728e5)add(txt('🔥 '+k.n+'-day voting streak','m center'));
