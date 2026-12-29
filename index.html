@@ -983,7 +983,7 @@ const baseItem=itemView;
 itemView=add=>{baseItem(add);const i=S.items.find(x=>x.id===V.id);if(!i)return;
  const up=[...app.querySelectorAll('button')].find(b=>/▲/.test(b.textContent));if(up){const row=up.parentNode;[...row.children].slice(0,2).forEach(b=>b.remove());
   if(!restricted(i.c,i.s))row.before(rateBox(i),verdict(i))}
- const hero=app.querySelector('.hero');if(hero){const p=el('div',{className:'photo',textContent:emo(i)});p.style.setProperty('--tc',groupOf(i.c).col);hero.before(p,txt('Product Intelligence Score: not scored yet. The score below comes from member reviews.','m'))}
+ const hero=app.querySelector('.hero');if(hero){const p=el('div',{className:'photo',textContent:emo(i)});p.style.setProperty('--tc',groupOf(i.c).col);const shop=[...app.children].filter(x=>x.matches('a.link')),fine=shop.length?shop[shop.length-1].nextElementSibling:null;hero.before(p,...shop,...(fine&&fine.matches('p.m')?[fine]:[]),txt('Product Intelligence Score: not scored yet. The score below comes from member reviews.','m'))}
  if(V.card&&V.cardFor===i.id)app.append(el('img',{src:V.card,alt:'Share card',style:'width:100%;border-radius:16px'}),txt('Press and hold the card to save or share it.','m'))};
 const baseHome=homeView;
 homeView=add=>{baseHome(add);if(V.c||V.id||V.all||V.group||V.q)return;const bar=app.querySelector('.topbar');if(!bar)return;
