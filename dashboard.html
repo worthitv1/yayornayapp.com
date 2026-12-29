@@ -59,7 +59,7 @@ function parseCSV(t){const rows=t.trim().split(/\r?\n/).map(l=>l.split(',').map(
 async function enter(){if(await api('/rest/v1/rpc/is_owner')!==true){token='';throw new Error('This page is only for the owner account.')}await show()}
 let D=null,TAB='Overview',DAYS=30;
 /* every tab redraws from here; "Manage" holds the working tools, the rest is analytics */
-async function show(){if(TAB==='Manage')return frame(await tools());if(TAB==='Taxes')return frame(taxView(await api('/rest/v1/rpc/owner_taxes',{p_year:YEAR})));if(TAB==='Sell'){const[a,b]=await Promise.all([api('/rest/v1/rpc/owner_insights'),api('/rest/v1/rpc/owner_analytics',{p_days:30})]);return frame(sellView(a,b))}D=await api('/rest/v1/rpc/owner_analytics',{p_days:DAYS});frame(VIEWS[TAB](D))}
+async function show(){if(TAB==='Manage')return frame(await tools());if(TAB==='Taxes')return frame(taxView(await api('/rest/v1/rpc/owner_taxes',{p_year:YEAR})));if(TAB==='Sell'){const[a,b]=await Promise.all([api('/rest/v1/rpc/owner_insights'),api('/rest/v1/rpc/owner_analytics',{p_days:30})]);return frame(sellView(a,b))}[D,BK]=await Promise.all([api('/rest/v1/rpc/owner_analytics',{p_days:DAYS}),TAB==='Overview'?api('/rest/v1/rpc/owner_backups').catch(()=>null):BK]);frame(VIEWS[TAB](D))}
 async function tools(){const [s,reports]=await Promise.all([api('/rest/v1/rpc/admin_summary'),api('/rest/v1/rpc/admin_reports')]);
  const table=a=>$('table',null,a.map(([l,v])=>$('tr',null,$('td',{textContent:l}),$('td',{textContent:v==null?'No data':String(v)}))));
  const name=field('Username'),csv=$('textarea',{rows:5,ariaLabel:'Payout CSV',placeholder:'kind,source,ref,status,amount,date\naffiliate,amazon,ORDER123,pending,1.50,2027-01-15'}),file=field('CSV file','file');file.accept='.csv';
@@ -103,11 +103,16 @@ const tiny=d=>d.totals.members<30?$('div',{className:'card note'},P('You have '+
 const GN={male:'Male',female:'Female',other:'Other',none:'Not listed'};
 const acts=x=>x.votes+x.ratings+x.reviews+x.comments;
 function steps(rows){const top=Math.max(1,...rows.map(x=>x[1]));return $('div',null,rows.map(([l,n],k)=>{const i=$('i');i.style.width=100*n/top+'%';if(!n)i.style.visibility='hidden';return $('div',{className:'hb'},$('span',{textContent:l}),$('span',null,i),$('em',null,num(n),k&&rows[k-1][1]>=n?$('small',{textContent:' '+pct(n,rows[k-1][1])}):''))}))}
+/* Daily copies: one kept beside the database, one in the owner's private Cloudflare storage. */
+let BK=null;
+const ago=t=>{const h=Math.round((Date.now()-new Date(t))/36e5);return h<1?'less than an hour ago':h<48?h+' hour'+(h===1?'':'s')+' ago':Math.round(h/24)+' days ago'};
+function backupCard(){if(!BK)return card('Backups','',P('Could not check the backups just now. Reload to try again.'));const d=BK.days[0];
+ return card('Backups','Members, votes, reviews, products and money records are copied every night to two separate places. Passwords are never copied.',d?list([['Status',BK.late?'⚠ The last copy is late. Tell Claude “the backup is late.”':'✓ Working'],['Last copy',ago(BK.last)],['Second copy',BK.last_sent?ago(BK.last_sent):'Not yet'],['Records saved',num(d.rows)],['Days you can go back to',num(BK.days.length)]]):P('No backup yet. The first one runs tonight.'))}
 const VIEWS={
  Overview:d=>{const c=d.now.cur,p=d.now.prev,t=d.totals,s=d.safety,todo=[['Reported reviews',s.review_reports],['Reported comments',s.comment_reports],['Profile pictures to check',s.pictures],['Receipts to check',s.receipts],['Business requests',s.claims]].filter(x=>x[1]);
   return[tiny(d),tiles(tile('Total members',num(t.members),0,undefined,num(t.verified)+' verified'),tile('New members',num(c.joined),c.joined,p.joined),tile('Visitors',num(c.visitors),c.visitors,p.visitors),tile('Active members',num(c.active),c.active,p.active),tile('Votes, stars, reviews, comments',num(acts(c)),acts(c),acts(p)),tile('Store taps',num(c.taps),c.taps,p.taps),tile('Earned',usd(c.earned),c.earned,p.earned),tile('Profit',usd(c.earned-c.spent),0,undefined,usd(c.spent)+' spent')),
    card('Total members','Everyone who has an account.',line(d.series,'members','members',d.step)),card('Visitors','Different phones and computers that opened the app.',cols(d.series,'visitors','visitors',d.step)),card('New members','',cols(d.series,'joined','joined',d.step)),
-   card('Needs your attention','',todo.length?$('div',null,todo.map(([l,n])=>$('div',{className:'warnrow'},$('span',{textContent:'⚠ '+l}),$('b',{textContent:n}))),$('button',{textContent:'Open Manage',onclick:()=>pick('Manage')})):P('✓ Nothing waiting.'))]},
+   card('Needs your attention','',todo.length?$('div',null,todo.map(([l,n])=>$('div',{className:'warnrow'},$('span',{textContent:'⚠ '+l}),$('b',{textContent:n}))),$('button',{textContent:'Open Manage',onclick:()=>pick('Manage')})):P('✓ Nothing waiting.')),backupCard()]},
  People:d=>{const g=d.people.gender||{},a=d.people.age||{},m=d.totals.members,said=m-(g.none||0),gv=d.people.gender_votes;
   return[tiny(d),tiles(tile('Members',num(m)),tile('Told you their gender',pct(said,m),0,undefined,num(said)+' of '+num(m))),
    card('Gender','Members choose this themselves. It is optional, so “Not listed” means they did not answer.',bars(['male','female','other','none'].map(k=>[GN[k],g[k]||0]),m)),

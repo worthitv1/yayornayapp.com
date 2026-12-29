@@ -722,8 +722,18 @@ function invite(){const box=el('div',null,txt('Loading your invites…','m cente
    ...d.friends.map(f=>el('div',{className:'who setblock'},el('span',{textContent:'✓ '+f.username}),el('span',{className:'m',textContent:new Date(f.joined).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}))),
    txt('A friend counts as joined when they create an account from your link or type your code when they sign up: '+d.code,'m')].filter(Boolean))};
  if(live())load();else box.replaceChildren(txt('Invites work once you are online.','m'));return box}
-async function exportData(box){let data={device:S};if(live())try{data.server=await api('/rest/v1/rpc/export_my_data',{},'POST',session.access);data.profile=await api('/rest/v1/rpc/my_profile',{},'POST',session.access);data.comments=await api('/rest/v1/comments?select=item_id,body,created_at',null,'GET',session.access)}catch(e){data.server='Could not load: '+e.message}
- box.hidden=false;box.value=JSON.stringify(data);box.select();try{await navigator.clipboard.writeText(box.value)}catch(e){}}
+/* A plain-English file of everything a member has here, with product names instead of numbers. */
+async function exportData(box,said){said.textContent='Getting your data…';let d={},names={};
+ try{if(live()){d=await api('/rest/v1/rpc/export_my_data',{},'POST',session.access);d.profile={...d.profile,email:S.user.email};d.comments=await get('/rest/v1/comments?select=item_id,body,created_at');
+   const ids=[...new Set(Object.values(d).flatMap(v=>Array.isArray(v)?v.map(x=>x&&x.item_id).filter(Boolean):[]))];for(let k=0;k<ids.length;k+=150)for(const x of await get('/rest/v1/items?select=id,name&id=in.('+ids.slice(k,k+150).join(',')+')'))names[x.id]=x.name}
+  else d={profile:S.user,votes:S.items.filter(i=>S.rank[i.id]).map(i=>({product:i.name,value:S.rank[i.id]})),reviews:S.items.flatMap(i=>i.reviews.filter(r=>r.mine).map(r=>({product:i.name,stars:r.stars,worth:r.worth,review:r.text})))}
+ }catch(e){said.textContent='Could not get your data: '+e.message;return}
+ d.saved_on_this_phone={theme:S.theme,country:S.country,state:S.state,city:S.city,products_saved:S.items.filter(i=>S.saved&&S.saved[i.id]).map(i=>i.name),saved_comparisons:(S.comparisons||[]).length};
+ const words=k=>{const w=k.replace(/_/g,' ');return w[0].toUpperCase()+w.slice(1)},show=(k,v)=>k==='value'&&(v===1||v===-1)?(v>0?'Yay':'Nay'):k==='worth'?(v?'Yay':'Nay'):typeof v==='boolean'?(v?'Yes':'No'):Array.isArray(v)?v.join(', '):typeof v==='object'?Object.entries(v).map(([a,b])=>a+' '+b).join(', '):/^\d{4}-\d\d-\d\dT/.test(v)?new Date(v).toLocaleString():String(v);
+ const row=o=>o===null||typeof o!=='object'?'  '+show('',o):Object.entries(o).filter(([k,v])=>k!=='id'&&v!==null&&v!==''&&!(Array.isArray(v)&&!v.length)&&!(typeof v==='object'&&!Object.keys(v).length)).map(([k,v])=>k==='item_id'?'  Product: '+(names[v]||'a removed product'):'  '+words(k==='value'&&Math.abs(v)===1&&!('stars'in o)?'vote':k)+': '+show('value'===k&&'stars'in o?'':k,v)).join('\n');
+ const text='YOUR YAY OR NAY DATA\nMade '+new Date().toLocaleString()+'\n'+Object.entries(d).map(([k,v])=>{const a=Array.isArray(v)?v:v?[v]:[];return'\n'+words(k).toUpperCase()+(Array.isArray(v)?' ('+a.length+')':'')+'\n'+(a.length?a.map(row).join(a[0]&&typeof a[0]==='object'?'\n\n':'\n'):'  None')}).join('\n')+'\n';
+ box.hidden=false;box.value=text;const f=new File([text],'my-yay-or-nay-data.txt',{type:'text/plain'});
+ try{if(navigator.standalone&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else{const u=URL.createObjectURL(f),a=el('a',{href:u,download:f.name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}said.textContent='Saved as '+f.name+'. You can also read it below.'}catch(e){said.textContent='You can read or copy it below.'}}
 const signedIn=()=>!!S.user&&(live()?!!session:!S.out);
 const member=()=>signedIn();
 const join=()=>go({auth:'welcome'});
@@ -758,7 +768,7 @@ const PRIVACY=()=>[['Updated','December 28, 2026. Written in plain language; not
 ['Who sees what','Your username appears with your reviews and comments, and your profile text, color and approved picture are public. Vote totals and star averages are public. Your name and email are not shown to other people. If you joined from a friend’s invite, that friend can see your username and the day you joined.'],
 ['Services we use','Supabase (accounts and database, in the United States), Cloudflare (hosting) and Google Gmail (account emails). Passwords are stored only in hashed form. When you choose a password, we check it against Have I Been Pwned’s list of leaked passwords by sending only the first 5 characters of a hashed copy, never the password.'+(BACKEND.captcha?' Cloudflare Turnstile checks that you are a person when you sign up, sign in or reset a password, and receives technical details such as your IP address and browser.':'')],
 ['Selling and marketing','We do not sell personal information. We may share or sell reports made only of totals and trends, such as “72% of members like this product.” They never include names, usernames, emails or anything about one person, groups under 10 people are left out of breakdowns, and answers from members under 18 are not used in age or gender breakdowns. Creating an account does not sign you up for marketing.'],
-['Deleting','Account Settings, then Delete account and data, removes your account, profile, picture, votes, star ratings, reviews, comments and likes. Listings you added stay without your account attached, and some usage records stay without your identity. Technical logs expire on the providers’ schedules.'],
+['Deleting','Account Settings, then Delete account and data, removes your account, profile, picture, votes, star ratings, reviews, comments and likes. Listings you added stay without your account attached, and some usage records stay without your identity. We keep private daily backups in case something breaks. A deleted account drops out of them within 30 days. Technical logs expire on the providers’ schedules.'],
 ['Children','Accounts are not for children under 13. If you believe a child made one, contact us and we will delete it.'],
 ['Changes','If this policy changes, the date above will change.'],
 ['Contact','yayornayapp.hq@gmail.com']];
@@ -870,8 +880,8 @@ const PAGES={
   live()&&el('div',{className:'card'},el('b',{textContent:'Signed in somewhere else?'}),txt('This signs you out everywhere, including here.','m'),btn('Sign out on all devices',()=>signOut('global'),'wfull gap'))]},1],
  plan:['Membership',()=>[planCard()],1],
  invite:['Invite friends',()=>[invite()],1],
- data:['Data controls',()=>{const out=el('textarea',{rows:5,readOnly:true,hidden:true,ariaLabel:'Your exported data'});return[
-  el('div',{className:'card'},el('b',{textContent:'Export my data'}),txt('A copy of your profile, votes, reviews, comments and settings.','m'),btn('Export my data',()=>exportData(out),'wfull gap'),out),
+ data:['Data controls',()=>{const out=el('textarea',{rows:5,readOnly:true,hidden:true,ariaLabel:'Your exported data'}),said=txt('','m');said.setAttribute('role','status');return[
+  el('div',{className:'card'},el('b',{textContent:'Export my data'}),txt('Saves a file you can read, with your profile, votes, reviews, comments and settings.','m'),btn('Export my data',()=>exportData(out,said),'wfull gap'),said,out),
   el('div',{className:'card'},el('b',{textContent:'Delete account'}),txt('Removes your account, profile, picture, votes, star ratings, reviews, comments and likes. This cannot be undone.','m'),
 btn(V.wipe?'Tap again to delete everything':'Delete account and data',async()=>{if(!V.wipe){V.wipe=true;return draw()}
    if(live())try{await api('/rest/v1/rpc/delete_my_account',{},'POST',session.access)}catch(e){V.note='Could not delete: '+e.message;V.wipe=false;return draw()}
