@@ -44,6 +44,12 @@ nav button{flex:1;background:none;border:0;font-size:14px}nav button.sel{color:v
 .logolink{display:block;flex:none;line-height:0}
 #say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}h1:focus,h2:focus,#person:focus{outline:none}:is(button,a,select,input,textarea,summary):focus-visible{outline:3px solid var(--g);outline-offset:2px}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 summary{min-height:28px;padding:3px 0}.who .textlink{min-height:28px}:root[data-theme=light] .chip{color:#8a4b00;border-color:#8a4b00}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:10px 0 14px;background:var(--c);border:1px solid var(--l);border-radius:16px}.seg button{border:0;background:none;border-radius:12px;min-height:46px;font-weight:700}.seg button.on{background:var(--o)}
+.pick4{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.pick4 button{min-height:52px;padding:8px}
+.todo{display:flex;align-items:center;gap:10px;padding:10px}.todo .open{flex:1;min-width:0}.todo .emo{font-size:28px;flex:none}.todo>button:last-child{flex:none}
+.rev .body{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.rev .stars{color:var(--w);font-weight:700}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}.slots button{min-height:104px;padding:8px 6px;font-size:13px;overflow-wrap:anywhere;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:16px}.slots .empty{border-style:dashed;color:var(--m)}.slots i{font-style:normal;font-size:30px;line-height:1.1}
+.pill{position:sticky;bottom:calc(104px + env(safe-area-inset-bottom));display:block;margin:12px auto 0;border-radius:24px;box-shadow:0 4px 16px rgba(0,0,0,.4);z-index:5}
 </style></head><body><main id="app"></main><nav id="nav" aria-label="Main"></nav><div id="say" role="status" aria-live="polite"></div>
 <script>window.WORTHIT_BACKEND={url:'https://pdhgngiyhigqpaaoclpx.supabase.co',captcha:'0x4AAAAAAHGkaDXbLZjpDd55',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBkaGduZ2l5aGlncXBhYW9jbHB4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzMDYyNzEsImV4cCI6MjExMzg4MjI3MX0.c5AahgHBC8dFMDVmzXL3fiMj2so1PjkHs7IdUBtX5ew'};</script>
 <script>
@@ -286,7 +292,7 @@ function list(items,ranked){const cards=items.filter(visible).map((i,k)=>{const 
    el('div',{className:'m',textContent:n+' review'+(n===1?'':'s')+' · '+conf(n)+(tags(i)[0]?' · '+tags(i)[0]:'')})),
    btn(V.cmp.includes(i.id)?'✓ Comparing':'+ Compare',()=>toggleCmp(i.id),'small'+(V.cmp.includes(i.id)?' on':''))),
  badge(i))});return cards.length?[el('div',{className:'cards'},cards)]:[]}
-function open(i){const h=S.hits&&S.hits.day===dayKey()?S.hits:{day:dayKey(),n:{}};h.n[i.id]=(h.n[i.id]||0)+1;S.hits=h;if(V.tab==='home'&&!V.c&&V.q.trim())record(i.c,i.s,i.m);if(opt('history')!==false)S.recent=[i.id,...S.recent.filter(x=>x!==i.id)].slice(0,8);save();go({tab:'home',id:i.id,c:i.c,s:i.s,m:i.m||null,q:''})}
+function open(i){const h=S.hits&&S.hits.day===dayKey()?S.hits:{day:dayKey(),n:{}};h.n[i.id]=(h.n[i.id]||0)+1;S.hits=h;if(V.tab==='home'&&!V.c&&V.q.trim())record(i.c,i.s,i.m);if(opt('history')!==false)S.recent=[i.id,...S.recent.filter(x=>x!==i.id)].slice(0,8);save();go({from:V.tab==='review'?'review':'',tab:'home',id:i.id,c:i.c,s:i.s,m:i.m||null,q:''})}
 const byId=ids=>ids.map(id=>S.items.find(i=>i.id===id)).filter(i=>i&&visible(i));
 const models=k=>[...(MODELS[k]||[]),...(S.models[k]||[])];
 const modelBtn=(k,m,label)=>btn(label||m,()=>go({c:CAR,s:k,m,id:null,q:''}));
@@ -424,7 +430,7 @@ function bizProfile(i){const rows=[['About',i.desc],['Address',[i.address,i.zip]
   txt('Ownership: not verified. Logo and photos appear only with the business’s permission.','m'),
   others.length?[txt('Other locations (reviewed separately):','m'),others.map(x=>btn(placeText(x),()=>open(x),'small'))]:null)}
 function homeView(add){
- if(V.c)add(btn('‹ Back',()=>go(V.id?{id:null}:V.m?{m:null}:V.s?{s:null}:{c:null,group:groupOf(V.c).cats.length>1?groupOf(V.c).n:''})));
+ if(V.c)add(btn('‹ Back',()=>go(V.id&&V.from==='review'?{tab:'review',from:'',id:null,c:null,s:null,m:null}:V.id?{id:null}:V.m?{m:null}:V.s?{s:null}:{c:null,group:groupOf(V.c).cats.length>1?groupOf(V.c).n:''})));
  if(!V.c&&V.all){add(btn('‹ Back',()=>go({all:false})),h2('All categories'),el('div',{className:'tiles'},groups2().map(tile)));return}
  if(!V.c&&V.group){const g=groups2().find(x=>x.n===V.group);if(g){add(btn('‹ Back',()=>go({group:''})),h2(g.i+'  '+g.n),el('div',{className:'grid'},g.cats.map(c=>btn(ICON[c]+'  '+c,()=>go({c})))));return}}
  if(!V.c){
@@ -502,7 +508,7 @@ function contribView(add){
  const find=()=>{V.own=q.value;const t=q.value.trim().toLowerCase();out.replaceChildren(...(t?S.items.filter(i=>visible(i)&&(i.name+' '+i.s).toLowerCase().includes(t)).slice(0,15).map(i=>el('div',{className:'card'},el('b',{textContent:i.name}),txt(i.c+' › '+i.s,'m'),ownBtn(i))):[]))};
  q.oninput=find;find();
  const mine=mineRows();
- add(btn('‹ Back',()=>go({tab:'home'})),h2('My contribution list'),txt('Add only things you have really owned, used or visited. Nothing here is required.','m'),q,out,
+ add(btn('‹ Back',()=>go({tab:V.from==='review'?'review':'home',from:''})),h2('My contribution list'),txt('Add only things you have really owned, used or visited. Nothing here is required.','m'),q,out,
   h2('On my list'),mine.length?mine:txt('Nothing yet. Think of your phone, vehicle, a fragrance, or a restaurant you have visited.','m'))}
 function wanted(term){const t=term.toLowerCase().replace(/\s+/g,' ').trim(),has=(S.requests||[]).includes(t);if(t.length<3)return null;
  return btn(has?'✓ Requested: '+t:'Can’t find it? Request “'+t+'”',async()=>{if(has)return;
@@ -534,7 +540,7 @@ function itemView(add){
   add(el('div',{className:'card'},el('b',{textContent:r.stars?'★'.repeat(r.stars)+'☆'.repeat(5-r.stars)+(r.worth==null?'':r.worth?' · Yay':' · Nay'):'Comment'}),
    txt([r.by&&'By '+r.by,r.owned&&'Owned '+r.owned,r.date,r.verified?'✓ Purchase checked':'Purchase not checked'].filter(Boolean).join(' · '),'m'),txt(r.text),r.crit&&Object.keys(r.crit).length?txt(Object.entries(r.crit).map(([k,v])=>k+' '+v+'/5').join(' · '),'m'):null,r.tags&&r.tags.length?txt(r.tags.join(' · '),'m'):null,
    r.mine&&r.rid&&!r.verified&&receiptBox(r),(r.updates||[]).map(u=>txt('Update '+u.date+': '+u.text)),
-   live()&&r.server&&!r.mine&&reportBtn(r),
+   favBtn(r),live()&&r.server&&!r.mine&&reportBtn(r),
    member()&&!live()&&el('div',{className:'row'},btn('Helpful '+(r.up+(S.ups[r.id]?1:0)),()=>{S.ups[r.id]=!S.ups[r.id];save();draw()},S.ups[r.id]?'on':''),btn('Hide',()=>{S.hidden[r.id]=1;save();draw()})),
    (r.replies||[]).map(t=>txt('↳ '+t,'m')),member()&&!live()&&rep,member()&&!live()&&btn('Post reply',()=>{if(rep.value.trim()){(r.replies=r.replies||[]).push(rep.value.trim());save();draw()}}),
    member()&&!live()&&r.mine&&[up,btn('Add long-term update',()=>{if(up.value.trim()){(r.updates=r.updates||[]).push({date:today(),text:up.value.trim()});save();draw()}})]))}
@@ -552,16 +558,7 @@ function itemView(add){
    const rv={id:'r'+Date.now(),mine:true,by:S.user.username,date:today(),...pick,crit:{...cr},value:cr.Value||0,dur:cr.Durability||0,owned:loc?'':owned.value,tags:[...tg],text:tx.value.trim(),up:0,replies:[],updates:[]};
    if(live())return sendReview(i,rv).catch(x=>err.textContent=x.message);i.reviews.push(rv);save();draw()},'buy'))}
 
-function compareView(add){const a=byId(V.cmp);a.forEach(i=>sync(i.c,i.s));add(h2('Compare'));
- if(a.length<2)return add(txt('Tap “+ Compare” on 2 or 3 items, then come back here.'),a.map(i=>btn('Remove '+i.name,()=>toggleCmp(i.id))),btn('Browse categories',home,'buy'));
- const d=(x,f)=>x==null?'No data':f?f(x):x,one=x=>x.toFixed(1)+' / 5';
- const rows=[['Yay or Nay Score',i=>d(score(i))],['Confidence',i=>conf(rated(i).length)],['Reviews',i=>rated(i).length],['Star average',i=>d(field(i,'stars'),one)],['Yay votes',i=>d(worthPct(i),x=>x+'%')],...[...new Set(a.flatMap(i=>criteria(i.c,i.s)))].map(k=>[k,i=>criteria(i.c,i.s).includes(k)?d(avg(rated(i).map(r=>crit(r,k)).filter(Boolean)),one):'Does not apply']),['Your vote',myVote],['Reported price',i=>i.price?'$'+i.price:'No data'],['Common tags',i=>tags(i).slice(0,2).join(', ')||'No data']];
- add(el('div',{className:'wide'},el('table',null,el('tr',null,el('th'),a.map(i=>el('th',{textContent:i.name}))),rows.map(([l,f])=>el('tr',null,el('th',{textContent:l}),a.map(i=>el('td',{textContent:f(i)})))))),
-  btn('Save comparison',()=>{if(!member())return join();const k=[...V.cmp].sort().join();S.comparisons=S.comparisons||[];if(!S.comparisons.some(c=>[...c].sort().join()===k))S.comparisons.push([...V.cmp]);save();V.note='Saved to My Activity.';draw()},'buy'),V.note&&txt(V.note),
-  btn('Clear comparison',()=>{V.cmp=[];draw()}))}
-
-// Account server. Leave url and key empty for the device-only test sign-up.
-// key is the public "anon" key, which is safe in the page; never put a service key here.
+let compareView;
 const BACKEND=Object.assign({url:'',key:''},window.WORTHIT_BACKEND);
 const live=()=>!!(BACKEND.url&&BACKEND.key),SKEY='yaynay-session';
 let session=null,recovery=null;
@@ -609,6 +606,7 @@ const keyOf=i=>[i.c,i.s,i.name,i.city||'',i.state||'',i.city?nation(i):''].join(
 const synced={};
 const get=path=>api(path,null,'GET',session?.access);
 const q=encodeURIComponent;
+const revRow=x=>({id:'db'+x.id,uid:x.user_id,rid:x.id,verified:!!x.verified,server:true,mine:x.user_id===session?.id,by:x.username,date:new Date(x.created_at).toLocaleDateString(),stars:x.stars,worth:x.worth,crit:x.crit||{},value:x.value,dur:x.durability,owned:x.owned||'',tags:x.tags||[],text:x.body,up:0,replies:[],updates:[]});
 async function sync(c,s,force){const k=c+'|'+s;if(!live()||(!force&&synced[k]>Date.now()-30000))return;synced[k]=Date.now();
  const sig=()=>JSON.stringify(S.items.filter(i=>i.c===c&&i.s===s).map(i=>[i.name,i.city,i.total||0,i.yays,i.nays,S.rank[i.id]||0,i.reviews.map(r=>r.id)]));
  try{const before=sig(),rows=await get('/rest/v1/items?select=id,key,category,subcategory,name,city,state,country,who&removed_at=is.null&category=eq.'+q(c)+'&subcategory=eq.'+q(s));
@@ -619,7 +617,7 @@ async function sync(c,s,force){const k=c+'|'+s;if(!live()||(!force&&synced[k]>Da
   for(const r of rows){let i=local.get(r.key);if(!i){i={id:'s'+r.id,c,s,name:r.name,price:'',city:r.city||'',state:r.state||'',country:r.country||'',who:r.who||'',reviews:[]};S.items.push(i);local.set(r.key,i)}i.sid=r.id}
   for(const i of local.values()){
    const own=i.reviews.filter(x=>x.mine&&!x.server);if(own.length)i.deviceReviews=own; // kept, never deleted
-   i.reviews=revs.filter(x=>x.item_id===i.sid).map(x=>({id:'db'+x.id,uid:x.user_id,rid:x.id,verified:!!x.verified,server:true,mine:x.user_id===session?.id,by:x.username,date:new Date(x.created_at).toLocaleDateString(),stars:x.stars,worth:x.worth,crit:x.crit||{},value:x.value,dur:x.durability,owned:x.owned||'',tags:x.tags||[],text:x.body,up:0,replies:[],updates:[]}));
+   i.reviews=revs.filter(x=>x.item_id===i.sid).map(revRow);
    const p=profiles.find(x=>x.item_id===i.sid);if(p)Object.assign(i,{desc:p.description||'',address:p.address||'',county:p.county||'',zip:p.postal_code||'',hours:p.hours||'',phone:p.phone||'',web:p.website||'',offers:p.offerings||'',priceRange:p.price_range||''});
    {const t=totals.find(x=>x.item_id===i.sid)||{};i.yays=t.yays||0;i.nays=t.nays||0}
    i.total=(totals.find(t=>t.item_id===i.sid)||{}).total||0;const m=mine.find(v=>v.item_id===i.sid);if(m)S.rank[i.id]=m.value;else delete S.rank[i.id]}
@@ -630,7 +628,7 @@ async function serverId(i){if(i.sid)return i.sid;
  if(!r.length)r=await api('/rest/v1/items?select=id',{category:i.c,subcategory:i.s,name:i.name,city:i.city||null,state:i.state||null,country:i.city?nation(i):null,who:i.who||null},'POST',session.access,{Prefer:'return=representation'});
  return i.sid=r[0].id}
 async function sendReview(i,r){const id=await serverId(i);
- await api('/rest/v1/reviews',{item_id:id,stars:r.stars,worth:r.worth,value:r.value||null,durability:r.dur||null,crit:r.crit,owned:r.owned||null,tags:r.tags,body:r.text},'POST',session.access);
+ await api('/rest/v1/reviews',{item_id:id,stars:r.stars,worth:r.worth,value:r.value||null,durability:r.dur||null,crit:r.crit,owned:r.owned||null,tags:r.tags,body:r.text},'POST',session.access);RV.at=0;
  await sync(i.c,i.s,true)}
 async function sendVote(i,v){try{const id=await serverId(i);await api('/rest/v1/rpc/set_vote',{item:id,v},'POST',session.access);S.rank[i.id]=v;await sync(i.c,i.s,true)}catch(e){V.note='Vote not saved: '+e.message;draw()}}
 const REASONS=['Spam or advertising','Fake or paid review','Abusive or hateful','Private information','Other'];
@@ -749,7 +747,7 @@ function meView(add){const u=S.user,mine=S.items.filter(i=>i.reviews.some(r=>r.m
   sec('My Contribution List',Object.keys(S.owned||{}).length,el('div',null,btn('Add things I own or visited',()=>go({tab:'contrib'}),'wfull gap'),mineRows())),
   sec('My Reviews',mine.length,el('div',null,items(mine,'No reviews yet.'))),sec('My Votes',voted.length,el('div',null,items(voted,'No votes yet.'))),
   sec('Saved Products',saved.length,el('div',null,items(saved,'Nothing saved yet.'))),
-  sec('Saved Comparisons',(S.comparisons||[]).length,el('div',null,(S.comparisons||[]).length?S.comparisons.map(c=>btn(byId(c).map(i=>i.name).join(' · '),()=>{V.cmp=[...c];go({tab:'compare'})},'wfull gap')):txt('Save one from the Compare tab.','m'))),
+  sec('Saved Comparisons',(S.comparisons||[]).length,el('div',null,(S.comparisons||[]).length?S.comparisons.map(c=>btn(byId(c).map(i=>i.name).join(' · '),()=>{V.cmp=[...c];go({tab:'review',side:'compare'})},'wfull gap')):txt('Save one from Review, then Compare.','m'))),
   sec('Browsing History',hist.length,el('div',null,items(hist,'Nothing yet.'))),
   live()&&sec('Invite friends',null,invite()))}
 /* Account Settings: a menu of topics, each on its own page. Every option here does something. */
@@ -836,9 +834,9 @@ function draw(){if(V.link)setTimeout(openLink);app.replaceChildren();const add=(
  nav.hidden=gate;
  if(gate)return authView(add);
  if(guest&&(V.tab==='me'||V.tab==='prefs'))V.tab='settings';
- ({contrib:contribView,home:homeView,compare:compareView,me:meView,prefs:prefsView,settings:settingsView})[V.tab](add);
+ ({contrib:contribView,home:homeView,review:reviewView,me:meView,prefs:prefsView,settings:settingsView})[V.tab](add);
  const me=btn('Account Settings',()=>go({tab:'settings',sub:''}),['settings','me','prefs'].includes(V.tab)?'sel':'');me.insertAdjacentHTML('afterbegin',PERSON);
- nav.replaceChildren(btn('⌂ Home',home,V.tab==='home'?'sel':''),btn('⇄ Compare'+(V.cmp.length?' ('+V.cmp.length+')':''),()=>go({tab:'compare'}),V.tab==='compare'?'sel':''),me)}
+ nav.replaceChildren(btn('⌂ Home',home,V.tab==='home'?'sel':''),btn('★ Review',()=>go({tab:'review',id:null}),V.tab==='review'?'sel':''),me)}
 function splash(){const d=el('div',{id:'splash',role:'button',tabIndex:0,ariaLabel:'Yay or Nay? Tap to continue'},el('img',{src:LOGO,alt:''}),el('h1',{textContent:'Worth buying? You decide.',style:'white-space:nowrap;font-size:clamp(18px,6.4vw,28px)'}),txt('Discover it. Rate it. Compare it.','tag'));
  d.style.cssText='position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity .4s;cursor:pointer';
  d.style.background=getComputedStyle(document.body).backgroundColor;d.querySelector('img').style.cssText='width:min(70vw,300px);height:auto;border-radius:28px';
@@ -980,8 +978,8 @@ function guide(a,k){const short=i=>i.name;
  if(d[0].v-d[1].v<(pct?5:.3))return k+': '+short(d[0].i)+' and '+short(d[1].i)+' are about the same.';
  const f=x=>pct?x.v+'% Yay, '+x.n+' votes':x.v.toFixed(1)+' / 5, '+x.n+' ratings';
  return'If '+k.toLowerCase()+' matters most, '+short(d[0].i)+' may suit you better ('+f(d[0])+').'}
-compareView=add=>{const a=byId(V.cmp);a.forEach(i=>sync(i.c,i.s));add(logoTitle('Compare'),txt('See how each one fits you. You decide.','m'));
- if(a.length<2)return add(txt('Tap “+ Compare” on 2 or 3 items, then come back here.'),a.map(i=>btn('Remove '+i.name,()=>toggleCmp(i.id))),btn('Browse categories',home,'buy'));
+compareView=add=>{const a=byId(V.cmp);a.forEach(i=>sync(i.c,i.s));add(slots(a));
+ if(a.length<2)return add(cmpMore(a));
  const all=[...new Set(a.flatMap(i=>criteria(i.c,i.s)))],opts=[...new Set(['Price','Community verdict','Owner satisfaction',...all])],pr=S.prio||[];
  add(el('b',{textContent:'What matters to you?'}),el('div',{className:'chips'},opts.map(k=>btn(k,()=>{S.prio=pr.includes(k)?pr.filter(x=>x!==k):[...pr,k];save();draw()},pr.includes(k)?'on':''))));
  const mineP=pr.filter(k=>opts.includes(k));
@@ -995,8 +993,72 @@ compareView=add=>{const a=byId(V.cmp);a.forEach(i=>sync(i.c,i.s));add(logoTitle(
   ['Your vote',i=>myv(i)===1?'Yay':myv(i)===-1?'Nay':'Not voted']];
  add(el('div',{className:'wide'},el('table',null,el('tr',null,el('th'),a.map(i=>el('th',{textContent:i.name}))),rows.map(([l,f])=>el('tr',null,el('th',{textContent:l}),a.map(i=>el('td',{textContent:f(i)})))))),
   txt('A lower Yay percentage does not by itself make a product worse. Price, purpose and your needs matter.','m'),
-  btn('Save comparison',()=>{if(!member())return join();const k=[...V.cmp].sort().join();S.comparisons=S.comparisons||[];if(!S.comparisons.some(c=>[...c].sort().join()===k))S.comparisons.push([...V.cmp]);save();V.note='Saved to My Activity.';draw()},'buy'),V.note&&txt(V.note),
-  btn('Clear comparison',()=>{V.cmp=[];draw()}))};
+  btn('Save comparison',()=>{if(!member())return join();const k=[...V.cmp].sort().join();S.comparisons=S.comparisons||[];if(!S.comparisons.some(c=>[...c].sort().join()===k))S.comparisons.push([...V.cmp]);save();V.note='Saved. It is listed below and in My Activity.';draw()},'buy'),V.note&&txt(V.note),
+  btn('Clear comparison',()=>{V.cmp=[];draw()}),savedCmp())};
+/* Review tab: Reviews on the left, Compare on the right. Favorites use the review_likes table, which only the member can read. */
+const RV={list:'todo',at:0,who:null,busy:false,err:'',fav:new Set(),favs:[],mine:[],latest:[]};
+function place(r){const x={c:r.category,s:r.subcategory,name:r.name,city:r.city||'',state:r.state||'',country:r.country||''},k=keyOf(x);let i=S.items.find(y=>keyOf(y)===k);
+ if(!i){i=Object.assign({id:'s'+r.id,price:'',who:r.who||'',reviews:[]},x);S.items.push(i)}i.sid=r.id;return i}
+async function loadReviews(force){if(!live())return;const who=session?session.id:'';if(RV.who!==who)Object.assign(RV,{who,at:0,fav:new Set(),favs:[],mine:[]});
+ if(RV.busy||(!force&&Date.now()-RV.at<60000))return;RV.busy=true;RV.at=Date.now();RV.err='';
+ try{const feed='/rest/v1/review_feed?order=created_at.desc&',ids=session?(await get('/rest/v1/review_likes?select=review_id&limit=150')).map(x=>x.review_id):[];
+  const [latest,mine,favs]=await Promise.all([get(feed+'limit=30'),session?get(feed+'limit=100&user_id=eq.'+session.id):[],ids.length?get(feed+'id=in.('+ids.join(',')+')'):[]]);
+  const need=[...new Set([...latest,...mine,...favs].map(x=>x.item_id))],rows=need.length?await get('/rest/v1/items?select=id,category,subcategory,name,city,state,country,who&removed_at=is.null&id=in.('+need.join(',')+')'):[];
+  if(RV.who===(session?session.id:'')){const at=new Map(rows.map(r=>[r.id,place(r)])),pack=a=>a.map(x=>({r:revRow(x),i:at.get(x.item_id)})).filter(x=>x.i);
+   Object.assign(RV,{fav:new Set(ids),favs:pack(favs),mine:pack(mine),latest:pack(latest)})}else RV.at=0}
+ catch(e){RV.err='Could not load reviews: '+e.message}
+ RV.busy=false;document.querySelectorAll('[data-fav]').forEach(paintFav);
+ const f=document.activeElement;if(V.tab==='review'&&!V.auth&&!(f&&f.tagName==='INPUT'))draw()}
+function paintFav(b){const on=RV.fav.has(+b.dataset.fav);b.textContent=on?'♥ Favorite':'♡ Favorite';b.className='small'+(on?' on':'');b.setAttribute('aria-pressed',on)}
+function favBtn(r){if(!live()||!r.rid||r.mine)return null;if(session&&RV.who!==session.id)loadReviews();
+ const b=btn('',async()=>{if(!member())return join();const on=RV.fav.has(r.rid),flip=v=>{v?RV.fav.add(r.rid):RV.fav.delete(r.rid);paintFav(b)};flip(!on);b.disabled=true;
+  try{on?await api('/rest/v1/review_likes?review_id=eq.'+r.rid,null,'DELETE',session.access):await api('/rest/v1/review_likes',{review_id:r.rid},'POST',session.access);say(on?'Removed from favorites':'Added to favorites')}
+  catch(e){if(e.status!==409){flip(on);V.note='Favorite not saved: '+e.message;b.disabled=false;return draw()}}
+  b.disabled=false;const hit=[...RV.latest,...RV.favs].find(x=>x.r.rid===r.rid);if(on)RV.favs=RV.favs.filter(x=>x.r.rid!==r.rid);else if(hit)RV.favs=[hit,...RV.favs];else RV.at=0;
+  if(V.tab==='review')draw()},'small');b.dataset.fav=r.rid;paintFav(b);return b}
+const revCard=({r,i})=>el('div',{className:'card rev'},el('button',{className:'open',type:'button',onclick:()=>open(i)},el('b',{textContent:emo(i)+'  '+i.name}),el('div',{className:'m',textContent:i.c+' › '+i.s+(isLoc(i)?' · '+placeText(i):'')})),
+ el('p',{className:'stars',textContent:'★'.repeat(r.stars)+'☆'.repeat(5-r.stars)+(r.worth==null?'':r.worth?' · Yay':' · Nay'),ariaLabel:r.stars+' of 5 stars'}),txt(r.text||'','body'),
+ txt([r.mine?'By you':r.by&&'By '+r.by,r.owned&&'Owned '+r.owned,r.date,r.verified&&'✓ Purchase checked'].filter(Boolean).join(' · '),'m'),
+ el('div',{className:'row'},favBtn(r),btn(r.mine?'Open my review':'See product',()=>open(i),'small')));
+const okRev=a=>a.filter(({r,i})=>visible(i)&&!S.hidden[r.id]&&!(r.uid&&blocked(r.uid)));
+const line=(i,label,run,cls)=>el('div',{className:'card todo'},el('span',{className:'emo',textContent:emo(i),ariaHidden:'true'}),el('button',{className:'open',type:'button',onclick:()=>open(i)},el('b',{textContent:i.name}),el('div',{className:'m',textContent:i.s+(isLoc(i)?' · '+placeText(i):'')})),Object.assign(btn(label,run,cls),{ariaLabel:label+': '+i.name}));
+function writeReview(i){V.rq='';open(i);const h=[...app.querySelectorAll('h2')].find(x=>x.textContent==='Write a review')||[...app.querySelectorAll('.card')].find(x=>/Create a free account/.test(x.textContent));if(h)h.scrollIntoView()}
+/* search box that lists products under it; run() decides what a tap does */
+function finder(hint,key,label,run,cls){const box=el('input',{type:'search',className:'find',placeholder:hint,ariaLabel:hint,value:V[key]||'',maxLength:60}),out=el('div');
+ const show=()=>{V[key]=box.value;const t=words(box.value.toLowerCase().trim());out.replaceChildren(...(t.length?(a=>a.length?a.map(i=>line(i,label(i),()=>run(i),cls)):[txt('No match yet. Try fewer words.','m'),member()&&wanted(box.value)].filter(Boolean))(S.items.filter(i=>visible(i)&&t.every(w=>(i.name+' '+i.s+' '+i.c+' '+(i.city||'')).toLowerCase().includes(w))).slice(0,8)):[]))};
+ box.oninput=show;show();return el('div',null,box,out)}
+function todoLists(){const done=new Set(RV.mine.map(x=>x.i.id)),used=new Set(),out=[];
+ const take=(title,a,n)=>{const l=a.filter(i=>!done.has(i.id)&&!reviewed(i)&&!used.has(i.id)).slice(0,n);l.forEach(i=>used.add(i.id));if(l.length)out.push(h2(title),...l.map(i=>line(i,'Review',()=>writeReview(i),'buy')))};
+ if(member()){take('On your list',byId(Object.keys(S.owned||{})),6);take('You voted on these',byId([...(S.voted||[]),...Object.keys(S.rank)].reverse()),6);take('You saved these',S.items.filter(i=>S.saved[i.id]&&visible(i)),6)}
+ take('You looked at these',byId(S.recent||[]),4);
+ take('Be the first to review',listed().filter(i=>!nrev(i)&&!i.rc).sort((a,b)=>daily('r'+a.id)-daily('r'+b.id)),6);
+ return out}
+const NONE={favs:'No favorites yet. Tap ♡ Favorite on any review you like and it will be kept here.',mine:'You have not written a review yet. Pick something you own under “To review”.',latest:'No reviews yet. Yours could be the first.'};
+function reviewsSide(add){loadReviews();const n=k=>{const c=okRev(RV[k]).length;return c?' ('+c+')':''};
+ add(finder('What do you want to review?','rq',i=>reviewed(i)||RV.mine.some(x=>x.i===i)?'Reviewed ✓':'Review',writeReview,'buy'),
+  el('div',{className:'pick4'},[['todo','✎ To review'],['favs','♥ Favorites'+n('favs')],['mine','★ My reviews'+n('mine')],['latest','🕘 Latest reviews']].map(([k,l])=>btn(l,()=>{RV.list=k;draw()},RV.list===k?'on':''))));
+ if(V.note)add(txt(V.note,'warn'));
+ if(RV.list==='todo')return add(txt('Review only things you have really owned, used or visited.','m'),member()&&btn('Add things I own or visited',()=>go({tab:'contrib',from:'review'}),'wfull'),todoLists());
+ if(RV.list!=='latest'&&!member())return add(joinCard(RV.list==='favs'?'keep your favorite reviews':'write and keep your reviews'));
+ if(RV.err)return add(txt(RV.err,'warn'),btn('Try again',()=>{loadReviews(true);draw()}));
+ const a=okRev(RV[RV.list]);if(RV.list==='favs'&&a.length)add(txt('Only you can see this list.','m'));
+ add(a.length?a.map(revCard):txt(RV.busy?'Loading…':NONE[RV.list],'m center'))}
+const slots=a=>el('div',null,el('div',{className:'slots'},[0,1,2].map(k=>a[k]?Object.assign(el('button',{type:'button',onclick:()=>toggleCmp(a[k].id)},el('i',{textContent:emo(a[k])}),el('b',{textContent:a[k].name}),el('span',{className:'m',textContent:'✕ Remove'})),{ariaLabel:'Remove '+a[k].name}):Object.assign(el('button',{type:'button',className:'empty',onclick:()=>app.querySelector('.find')?.focus()},el('i',{textContent:'+'}),el('span',{textContent:k<2?'Add':'Add (optional)'})),{ariaLabel:'Add product '+(k+1)}))),
+ a.length<3&&finder('Find a product to compare','cq',i=>V.cmp.includes(i.id)?'✓ Added':'+ Add',i=>{V.cq='';toggleCmp(i.id)}));
+const setCmp=ids=>{V.cmp=[...ids];V.note='';draw();scrollTo(0,0)};
+function savedCmp(){const a=(S.comparisons||[]).filter(c=>byId(c).length>1);return a.length?[h2('Your saved comparisons'),a.map(c=>el('div',{className:'card todo'},el('button',{className:'open',type:'button',onclick:()=>setCmp(c)},el('b',{textContent:byId(c).map(i=>i.name).join(' vs ')})),Object.assign(btn('✕',()=>{S.comparisons=S.comparisons.filter(x=>x!==c);save();draw()}),{ariaLabel:'Delete this saved comparison'})))].flat():[]}
+function matchups(){const g={};for(const i of listed())(g[i.c+'|'+i.s]=g[i.c+'|'+i.s]||[]).push(i);
+ const near=new Set([...((S.prefs||{}).cats||[]),...byId([...Object.keys(S.rank),...(S.recent||[])]).map(i=>i.c)]),seen=new Set();
+ return Object.entries(g).filter(([,a])=>a.length>1).sort(([x,a],[y,b])=>near.has(b[0].c)-near.has(a[0].c)||daily('c'+x)-daily('c'+y)).filter(([,a])=>!seen.has(a[0].c)&&seen.add(a[0].c)).slice(0,4).map(([,a])=>a.sort((x,y)=>daily('c'+x.id)-daily('c'+y.id)).slice(0,2))}
+function cmpMore(a){const rec=byId(S.recent||[]).filter(i=>!V.cmp.includes(i.id)).slice(0,5);
+ return[txt(a.length?'Add one more and the comparison shows here.':'Pick 2 or 3 products to see them side by side.','m'),V.note&&txt(V.note),savedCmp(),
+  rec.length?[h2('You looked at these'),rec.map(i=>line(i,'+ Add',()=>toggleCmp(i.id)))]:null,
+  h2('Easy matchups'),txt('New ones every day. Tap one to compare.','m'),matchups().map(p=>el('button',{type:'button',className:'card',onclick:()=>setCmp(p.map(i=>i.id))},el('b',{textContent:emo(p[0])+'  '+p[0].name+' vs '+p[1].name}),el('div',{className:'m',textContent:p[0].s})))].flat(3).filter(Boolean)}
+function reviewView(add){const cmp=V.side==='compare',side=x=>()=>go({side:x});
+ add(logoTitle(cmp?'Compare':'Review'),el('div',{className:'seg',role:'group',ariaLabel:'Reviews or Compare'},btn('★ Reviews',side('reviews'),cmp?'':'on'),btn('⇄ Compare'+(V.cmp.length?' ('+V.cmp.length+')':''),side('compare'),cmp?'on':'')));
+ (cmp?compareView:reviewsSide)(add)}
+const pillDraw=draw;
+draw=()=>{pillDraw();if(V.cmp.length&&!nav.hidden&&V.tab!=='settings'&&!(V.tab==='review'&&V.side==='compare'))app.append(btn(V.cmp.length<2?'⇄ 1 picked. Add one more to compare':'⇄ Compare '+V.cmp.length+' picked',()=>go({tab:'review',side:'compare'}),'buy pill'))};
 const pulseDraw=draw;
 draw=()=>{pulseDraw();if(V.tab==='home'&&!V.c&&!V.q)loadPulse()};
 
