@@ -1250,11 +1250,11 @@ const barRow=(l,n,max,cls)=>el('div',{className:'hrow'+(cls||'')},el('span',{tex
 const tiles3=a=>el('div',{className:'tiles3'},a.map(([n,l])=>el('div',{className:'card'},el('b',{textContent:n}),txt(l,'m'))));
 const LEVELS=[[5,'Contributor'],[25,'Regular'],[100,'Top Contributor']];
 function accountPage(){const box=el('div',null,txt('Loading your numbers…','m center')),u=S.user;
- const load=async()=>{let d,p={};try{[d,[p]]=await Promise.all([rpc('my_stats'),rpc('my_profile')]);if(!d||!d.stars)throw new Error('Sign in again and retry.')}catch(e){return box.replaceChildren(txt('Could not load your numbers: '+e.message,'warn'),btn('Try again',load,'wfull'))}
+ const load=async()=>{let d,p={},boss=false;try{[d,[p],boss]=await Promise.all([rpc('my_stats'),rpc('my_profile'),rpc('is_admin').catch(()=>false)]);if(!d||!d.stars)throw new Error('Sign in again and retry.')}catch(e){return box.replaceChildren(txt('Could not load your numbers: '+e.message,'warn'),btn('Try again',load,'wfull'))}
   p=p||{};const votes=d.yays+d.nays,next=LEVELS.find(([n])=>d.points<n),likes=d.points+d.review_likes,streak=S.streak&&Date.now()-new Date(S.streak.d+'T00:00')<1728e5?S.streak.n:0,most=Math.max(...d.stars),peak=Math.max(...d.weeks),total=votes+d.ratings+d.reviews+d.comments;
   const card=(t,...k)=>el('div',{className:'card'},el('b',{textContent:t}),...k);
   box.replaceChildren(...[
-   el('div',{className:'card'},el('div',{className:'me1'},face({username:u.username,color:p.color,avatar:p.avatar},true),el('div',null,el('h2',{textContent:u.username}),txt(level(d.points),'tag'),txt('Member since '+new Date(d.joined).toLocaleDateString(undefined,{month:'long',year:'numeric'}),'m'))),
+   el('div',{className:'card'},el('div',{className:'me1'},face({username:u.username,color:p.color,avatar:p.avatar},true),el('div',null,el('h2',{textContent:u.username}),boss===true&&el('span',{className:'chip',textContent:'Admin'}),txt(level(d.points),'tag'),txt('Member since '+new Date(d.joined).toLocaleDateString(undefined,{month:'long',year:'numeric'}),'m'))),
     next?txt((next[0]-d.points)+' more comment like'+(next[0]-d.points===1?'':'s')+' to reach '+next[1]+'.','m'):txt('You are at the highest level.','m'),btn('Edit my profile',page('profile'),'wfull')),
    tiles3([[votes,'Votes'],[d.ratings,'Star ratings'],[d.reviews,'Reviews'],[d.comments,'Comments'],[likes,'Likes received'],[S.items.filter(i=>S.saved[i.id]).length,'Saved']]),
    !total&&el('div',{className:'card center'},el('b',{textContent:'Your stats start with your first vote'}),btn('Start voting',()=>go({tab:'vote',id:null}),'buy wfull gap')),
