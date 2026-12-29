@@ -1,11 +1,23 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<title>Yay or Nay private dashboard</title><style>
+<title>Yay or Nay master dashboard</title><style>
 body{font:16px system-ui,sans-serif;background:#0B0B0B;color:#fff;margin:0 auto;padding:16px;max-width:760px}
 h1{color:#FF8500;font-size:22px}h2{font-size:18px;margin-top:28px}
 input,textarea,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #555;background:#1C1C1C;color:#fff;box-sizing:border-box;width:100%;margin:4px 0}
 button{background:#FF8500;color:#0B0B0B;font-weight:700;border:0;min-height:44px;cursor:pointer}
 .card{background:#1C1C1C;border-radius:10px;padding:12px;margin:8px 0}.m{color:#bbb;font-size:14px}table{width:100%;border-collapse:collapse}td{padding:6px 0;border-bottom:1px solid #333}td+td{text-align:right}
-</style></head><body><h1>Yay or Nay private dashboard</h1><p id="msg" role="status"></p><main id="app"></main>
+
+header{display:flex;justify-content:space-between;align-items:center;gap:10px}header h1{margin:4px 0}#back{color:#FFB800;font-size:14px}#msg:empty{display:none}#msg{color:#FFB800}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;position:sticky;top:0;background:#0B0B0B;z-index:2;scrollbar-width:none}.tabs button,.per button{width:auto;flex:none;margin:0;background:#1C1C1C;color:#fff;font-weight:600;min-height:42px;padding:8px 14px;border-radius:21px}.tabs .on,.per .on{background:#FF8500;color:#0B0B0B}
+.per{display:flex;gap:6px;margin:4px 0 10px}.per button{flex:1;padding:8px 4px;font-size:14px;border-radius:10px;min-height:38px}
+.k{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}@media(min-width:620px){.k{grid-template-columns:repeat(3,minmax(0,1fr))}}.k .card{margin:0;padding:14px}.k b{display:block;font-size:28px;line-height:1.15;overflow-wrap:anywhere}.k span{display:block;font-size:14px;color:#ccc}.k small{display:block;font-size:13px;color:#bbb;margin-top:3px}.up{color:#5fd38a!important}.dn{color:#ff9a90!important}
+h3{font-size:16px;margin:0 0 2px}.card{padding:14px}.card p{margin:4px 0}
+.hb{display:grid;grid-template-columns:minmax(0,38%) 1fr auto;gap:10px;align-items:center;margin:9px 0;font-size:14px}.hb>span:first-child{overflow-wrap:anywhere}.hb i{display:block;height:14px;border-radius:0 4px 4px 0;background:#FF8500;min-width:2px}.hb em{font-style:normal;font-weight:700;text-align:right}.hb em small{color:#bbb;font-weight:400}
+.cols{display:flex;align-items:flex-end;gap:2px;height:130px;border-bottom:1px solid #555;margin-top:10px}.cols button{all:unset;flex:1;height:100%;display:flex;align-items:flex-end;cursor:pointer;min-width:0}.cols i{display:block;width:100%;max-width:26px;margin:0 auto;border-radius:4px 4px 0 0;background:#FF8500}.cols button:hover i,.cols button:focus-visible i,.cols .on i{background:#FFB800}.cols button:focus-visible{outline:2px solid #fff}
+.ax{display:flex;justify-content:space-between;font-size:12px;color:#bbb;margin-top:4px}.tip{font-size:14px;min-height:21px;color:#fff;margin:6px 0 0!important}svg{display:block;width:100%;height:140px;margin-top:8px;touch-action:pan-y}
+details{margin-top:8px;font-size:14px}summary{cursor:pointer;color:#ccc;padding:4px 0}.scroll{overflow-x:auto}.scroll table{min-width:560px;font-size:14px}.scroll th{text-align:right;color:#bbb;font-weight:600;padding:6px 6px 6px 0;font-size:13px}.scroll th:first-child,.scroll td:first-child{text-align:left}.scroll td{padding:8px 6px 8px 0}
+.co{display:grid;grid-template-columns:minmax(0,1.5fr) .8fr repeat(4,1fr);gap:3px;font-size:13px;text-align:center;margin-top:8px}.co>*{padding:8px 2px;border-radius:4px}.co .l{text-align:left}
+.note{border:1px solid #6b4a00;background:#211800}.warnrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #333}
+</style></head><body><header><h1>Master dashboard</h1><a id="back" href="/">Back to the app</a></header><p id="msg" role="status"></p><main id="app"></main>
 <script>
 const $=(t,p,...k)=>{const e=Object.assign(document.createElement(t),p||{});e.append(...k.flat());return e};
 const field=(label,type,value)=>$('input',{type:type||'text',placeholder:label,ariaLabel:label,value:value||''});
@@ -27,20 +39,24 @@ async function api(path,body,method,extra){if(CAPTCHA&&NEEDS_CHECK.test(path))bo
  const t=await r.text(),d=t?JSON.parse(t):null;if(!r.ok)throw new Error((d&&(d.message||d.msg||d.error_description))||'Request failed');return d}
 const run=f=>async()=>{say('');try{await f()}catch(e){say(e.message)}};
 function login(){const u=field('Supabase project URL','url',cfg.url),k=field('Public anon key (never the service key)','text',cfg.key),m=field('Email','email'),p=field('Password','password');
- app.replaceChildren(u,k,m,p,$('button',{textContent:'Sign in',onclick:run(async()=>{cfg={url:u.value.trim().replace(/\/+$/,''),key:k.value.trim()};
+ const more=$('details',null,$('summary',{textContent:'Connection settings'}),u,k);app.replaceChildren($('p',{className:'m',textContent:'Only the owner account can open this page.'}),m,p,$('button',{textContent:'Sign in',onclick:run(async()=>{cfg={url:u.value.trim().replace(/\/+$/,''),key:k.value.trim()};
   if(!/^https:\/\//.test(cfg.url))throw new Error('The project URL must start with https://');
   if(cfg.key.startsWith('sb_secret_')||/service_role/.test(atob((cfg.key.split('.')[1]||'').replace(/-/g,'+').replace(/_/g,'/'))))throw new Error('That is a secret key. Use the public anon key.');
   try{localStorage.setItem('yaynay-admin',JSON.stringify(cfg))}catch(e){}
-  token='';token=(await api('/auth/v1/token?grant_type=password',{email:m.value.trim(),password:p.value})).access_token;await show()})}))}
+  token='';token=(await api('/auth/v1/token?grant_type=password',{email:m.value.trim(),password:p.value})).access_token;await enter()})}),more)}
 const money=c=>(c<0?'-$':'$')+(Math.abs(c)/100).toFixed(2);
 function parseCSV(t){const rows=t.trim().split(/\r?\n/).map(l=>l.split(',').map(x=>x.trim()));const head=rows.shift().map(x=>x.toLowerCase());
  for(const h of ['kind','source','ref','status','amount','date'])if(!head.includes(h))throw new Error('Missing column: '+h);
  return rows.map(r=>{const o=Object.fromEntries(head.map((h,i)=>[h,r[i]||'']));return{kind:o.kind,source:o.source,ref:o.ref,status:o.status,cents:/^\d+(\.\d{1,2})?$/.test(o.amount)?Math.round(o.amount*100):'bad',day:o.date,code:o.code}})}
-async function show(){const [s,reports]=await Promise.all([api('/rest/v1/rpc/admin_summary'),api('/rest/v1/rpc/admin_reports')]);
+async function enter(){if(await api('/rest/v1/rpc/is_owner')!==true){token='';throw new Error('This page is only for the owner account.')}await show()}
+let D=null,TAB='Overview',DAYS=30;
+/* every tab redraws from here; "Manage" holds the working tools, the rest is analytics */
+async function show(){if(TAB==='Manage')return frame(await tools());D=await api('/rest/v1/rpc/owner_analytics',{p_days:DAYS});frame(VIEWS[TAB](D))}
+async function tools(){const [s,reports]=await Promise.all([api('/rest/v1/rpc/admin_summary'),api('/rest/v1/rpc/admin_reports')]);
  const table=a=>$('table',null,a.map(([l,v])=>$('tr',null,$('td',{textContent:l}),$('td',{textContent:v==null?'No data':String(v)}))));
  const name=field('Username'),csv=$('textarea',{rows:5,ariaLabel:'Payout CSV',placeholder:'kind,source,ref,status,amount,date\naffiliate,amazon,ORDER123,pending,1.50,2027-01-15'}),file=field('CSV file','file');file.accept='.csv';
  file.onchange=async()=>{if(file.files[0])csv.value=await file.files[0].text()};
- app.replaceChildren(
+ return[
   $('h2',{textContent:'Members'}),table([['Registered',s.registered],['Verified',s.verified],['Active, 7 days',s.active_7_days],['Active, 30 days',s.active_30_days],['Wrote a review',s.reviewers],['Reviews',s.reviews],['Joined by referral',s.joined_by_referral],['Store and map link clicks',s.link_clicks]]),
   $('h2',{textContent:'Money from imported reports'}),table([['Paid to you',money(s.paid_revenue_cents)],['Waiting, not cash yet',money(s.waiting_revenue_cents)],['Expenses paid',money(s.paid_expense_cents)],['Net',money(s.net_cents)],['Net per verified member',s.net_cents_per_verified_member==null?null:money(s.net_cents_per_verified_member)]]),
   $('h2',{textContent:'Import a payout or expense report'}),$('p',{className:'m',textContent:'kind: affiliate, subscription, sponsor or expense. status: pending, approved, paid or reversed. Dates as YYYY-MM-DD. No commas inside values. Add a code column (the store’s sub ID) to match a sale to the product that was tapped.'}),file,csv,
@@ -53,7 +69,73 @@ async function show(){const [s,reports]=await Promise.all([api('/rest/v1/rpc/adm
   ...(await trustTools()),
   ...(await communityTools()),
   ...(await listingTools()),
-  $('button',{textContent:'Sign out',onclick:()=>{token='';login()}}))}
+  $('button',{textContent:'Sign out of the dashboard',onclick:()=>{token='';login()}})]}
+/* ---------- analytics ---------- */
+const num=v=>v==null?'–':Number(v).toLocaleString('en-US'),pct=(a,b)=>b?Math.round(100*a/b)+'%':'–',usd=c=>money(c).replace(/\B(?=(\d{3})+(?!\d)\.)/g,','),day1=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});
+const PER={7:'7 days',30:'30 days',90:'90 days',365:'12 months'};
+const P=(t,c)=>$('p',{textContent:t,className:c||'m'}),card=(t,note,...k)=>$('div',{className:'card'},$('h3',{textContent:t}),note?P(note):'',...k);
+const tile=(l,v,now,was,extra)=>{const box=$('div',{className:'card'},$('span',{textContent:l}),$('b',{textContent:v}));
+ if(was!==undefined){const d=now-was;box.append($('small',{className:d>0?'up':d<0?'dn':'',textContent:!was&&!now?'Same as before':!was?'▲ New, was 0':d===0?'Same as before':(d>0?'▲ ':'▼ ')+Math.abs(Math.round(100*d/was))+'% vs prior '+PER[DAYS]}))}
+ if(extra)box.append($('small',{textContent:extra}));return box};
+const tiles=(...k)=>$('div',{className:'k'},...k);
+const nums=(head,rows)=>$('details',null,$('summary',{textContent:'See the numbers'}),$('table',null,rows.map(([l,v])=>$('tr',null,$('td',{textContent:l}),$('td',{textContent:v})))));
+/* horizontal bars, one color: length is the only thing being compared */
+const bars=(rows,total,fmt)=>{const m=Math.max(1,...rows.map(x=>x[1]));return rows.length?$('div',null,rows.map(([l,n,extra])=>{const i=$('i');i.style.width=100*n/m+'%';if(!n)i.style.visibility='hidden';return $('div',{className:'hb'},$('span',{textContent:l}),$('span',null,i),$('em',null,(fmt||num)(n),total||extra?$('small',{textContent:' '+(extra||pct(n,total))}):''))})):P('Nothing yet.')};
+const ends=S=>$('div',{className:'ax'},$('span',{textContent:day1(S[0].d)}),$('span',{textContent:'Latest'}));
+const when=(x,step)=>step===1?day1(x.d):(step===7?'Week of ':'30 days from ')+day1(x.d);
+function cols(S,key,word,step,fmt){const m=Math.max(1,...S.map(x=>x[key])),f=fmt||num,tip=P('',"tip"),sum=S.reduce((a,x)=>a+x[key],0);tip.textContent=sum?'Tap a bar to see that '+(step===1?'day':'period'):'Nothing recorded yet';
+ const box=$('div',{className:'cols'},S.map(x=>{const i=$('i');i.style.height=x[key]?Math.max(3,100*x[key]/m)+'%':'0';const b=$('button',{type:'button',ariaLabel:when(x,step)+': '+f(x[key])+' '+word},i);const on=()=>{box.querySelectorAll('.on').forEach(y=>y.classList.remove('on'));b.classList.add('on');tip.textContent=when(x,step)+': '+f(x[key])+' '+word};b.onclick=b.onmouseenter=b.onfocus=on;return b}));
+ return $('div',null,$('div',{className:'ax'},$('span',{textContent:'Highest: '+f(Math.max(...S.map(x=>x[key])))})),box,ends(S),tip,nums(0,S.map(x=>[when(x,step),f(x[key])])))}
+function line(S,key,word,step){const W=320,H=130,m=Math.max(1,...S.map(x=>x[key])),X=i=>S.length<2?W/2:4+i*(W-8)/(S.length-1),Y=v=>H-6-(H-18)*v/m,ns='http://www.w3.org/2000/svg',e=(t,a)=>{const n=document.createElementNS(ns,t);for(const k in a)n.setAttribute(k,a[k]);return n},v=e('svg',{viewBox:`0 0 ${W} ${H}`,preserveAspectRatio:'none',role:'img','aria-label':word+' over time, now '+S[S.length-1][key]}),pts=S.map((x,i)=>X(i)+','+Y(x[key])).join(' '),cur=e('line',{y1:6,y2:H-6,stroke:'#999','stroke-width':1,'vector-effect':'non-scaling-stroke',visibility:'hidden'}),tip=P('','tip');
+ v.append(e('line',{x1:0,x2:W,y1:H-6,y2:H-6,stroke:'#555','vector-effect':'non-scaling-stroke'}),e('polygon',{points:`${X(0)},${H-6} ${pts} ${X(S.length-1)},${H-6}`,fill:'#FF8500','fill-opacity':.16}),e('polyline',{points:pts,fill:'none',stroke:'#FF8500','stroke-width':2,'vector-effect':'non-scaling-stroke','stroke-linejoin':'round'}),cur);
+ const at=ev=>{const b=v.getBoundingClientRect(),i=Math.max(0,Math.min(S.length-1,Math.round((ev.clientX-b.left)/b.width*(S.length-1))));cur.setAttribute('x1',X(i));cur.setAttribute('x2',X(i));cur.setAttribute('visibility','visible');tip.textContent=when(S[i],step)+': '+num(S[i][key])+' '+word};v.onpointermove=v.onpointerdown=at;tip.textContent='Now: '+num(S[S.length-1][key])+' '+word;
+ return $('div',null,v,ends(S),tip,nums(0,S.map(x=>[when(x,step),num(x[key])])))}
+const list=(rows,none)=>rows.length?$('table',null,rows.map(([l,v])=>$('tr',null,$('td',{textContent:l}),$('td',{textContent:v})))):P(none||'Nothing yet.');
+const tiny=d=>d.totals.members<30?$('div',{className:'card note'},P('You have '+num(d.totals.members)+' member'+(d.totals.members===1?'':'s')+'. Until you pass about 30, percentages swing a lot from one person. Watch the counts first.')):'';
+const GN={male:'Male',female:'Female',other:'Other',none:'Not listed'};
+const acts=x=>x.votes+x.ratings+x.reviews+x.comments;
+function steps(rows){const top=Math.max(1,...rows.map(x=>x[1]));return $('div',null,rows.map(([l,n],k)=>{const i=$('i');i.style.width=100*n/top+'%';if(!n)i.style.visibility='hidden';return $('div',{className:'hb'},$('span',{textContent:l}),$('span',null,i),$('em',null,num(n),k&&rows[k-1][1]>=n?$('small',{textContent:' '+pct(n,rows[k-1][1])}):''))}))}
+const VIEWS={
+ Overview:d=>{const c=d.now.cur,p=d.now.prev,t=d.totals,s=d.safety,todo=[['Reported reviews',s.review_reports],['Reported comments',s.comment_reports],['Profile pictures to check',s.pictures],['Receipts to check',s.receipts],['Business requests',s.claims]].filter(x=>x[1]);
+  return[tiny(d),tiles(tile('Total members',num(t.members),0,undefined,num(t.verified)+' verified'),tile('New members',num(c.joined),c.joined,p.joined),tile('Visitors',num(c.visitors),c.visitors,p.visitors),tile('Active members',num(c.active),c.active,p.active),tile('Votes, stars, reviews, comments',num(acts(c)),acts(c),acts(p)),tile('Store taps',num(c.taps),c.taps,p.taps),tile('Earned',usd(c.earned),c.earned,p.earned),tile('Profit',usd(c.earned-c.spent),0,undefined,usd(c.spent)+' spent')),
+   card('Total members','Everyone who has an account.',line(d.series,'members','members',d.step)),card('Visitors','Different phones and computers that opened the app.',cols(d.series,'visitors','visitors',d.step)),card('New members','',cols(d.series,'joined','joined',d.step)),
+   card('Needs your attention','',todo.length?$('div',null,todo.map(([l,n])=>$('div',{className:'warnrow'},$('span',{textContent:'⚠ '+l}),$('b',{textContent:n}))),$('button',{textContent:'Open Manage',onclick:()=>pick('Manage')})):P('✓ Nothing waiting.'))]},
+ People:d=>{const g=d.people.gender||{},a=d.people.age||{},m=d.totals.members,said=m-(g.none||0),gv=d.people.gender_votes;
+  return[tiny(d),tiles(tile('Members',num(m)),tile('Told you their gender',pct(said,m),0,undefined,num(said)+' of '+num(m))),
+   card('Gender','Members choose this themselves. It is optional, so “Not listed” means they did not answer.',bars(['male','female','other','none'].map(k=>[GN[k],g[k]||0]),m)),
+   card('Age','',bars(['13-17','18-24','25-34','35-44','45-54','55-64','65+'].map(k=>[k,a[k]||0]).concat([['Not listed',a.none||0]]),m)),
+   card('Where members live','',bars(d.people.region)),
+   card('How each group votes','Share of their votes that are Yay.',gv.length?list(gv.map(([k,n,y])=>[GN[k],pct(y,n)+' Yay of '+num(n)])):P('No votes yet.')),
+   card('Devices','All visitors in this period.',bars(d.people.device,d.people.device.reduce((x,y)=>x+y[1],0))),
+   card('Countries','All visitors in this period.',bars(d.people.country)),
+   card('Members','Newest 100. Scroll sideways for more.',$('div',{className:'scroll'},$('table',null,$('tr',null,['Member','Joined','Last active','Votes','Stars','Reviews','Comments','Invited'].map(h=>$('th',{textContent:h}))),d.members.map(x=>$('tr',null,[x.username+(x.suspended?' (suspended)':x.verified?'':' (not verified)'),new Date(x.joined).toLocaleDateString(),x.seen?new Date(x.seen).toLocaleDateString():'Never',x.votes,x.stars,x.reviews,x.comments,x.friends].map(v=>$('td',{textContent:v})))))))]},
+ Engagement:d=>{const c=d.now.cur,p=d.now.prev,t=d.totals,A=d.active,f=d.funnel,hr=h=>(h%12||12)+(h<12?' am':' pm'),H=d.hours.map((n,h)=>({d:h,n})),best=Math.max(...d.hours);
+  const hc=(()=>{const tip=P(best?'Busiest: '+hr(d.hours.indexOf(best)):'Nothing recorded yet','tip'),b=$('div',{className:'cols'},H.map(x=>{const i=$('i');i.style.height=x.n?Math.max(3,100*x.n/best)+'%':'0';const y=$('button',{type:'button',ariaLabel:hr(x.d)+': '+x.n+' actions'},i);y.onclick=y.onmouseenter=y.onfocus=()=>{tip.textContent=hr(x.d)+': '+num(x.n)+' actions'};return y}));return $('div',null,b,$('div',{className:'ax'},['12 am','6 am','12 pm','6 pm','11 pm'].map(z=>$('span',{textContent:z}))),tip,nums(0,H.map(x=>[hr(x.d),num(x.n)])))})();
+  return[tiny(d),tiles(tile('Active today',num(A.day)),tile('Active this week',num(A.week)),tile('Active this month',num(A.month)),tile('Come back daily',pct(A.day,A.month),0,undefined,'Today ÷ month. 20% is good'),tile('Votes',num(c.votes),c.votes,p.votes),tile('Star ratings',num(c.ratings),c.ratings,p.ratings),tile('Reviews',num(c.reviews),c.reviews,p.reviews),tile('Comments',num(c.comments),c.comments,p.comments)),
+   card('Activity','Votes, stars, reviews, comments and signed-in store taps.',cols(d.series,'actions','actions',d.step)),
+   card('From visitor to reviewer','First-time visitors and people who joined in this period. The small % is how many made it from the step above.',steps([['Visited',f[0]],['Joined',f[1]],['Verified email',f[2]],['Voted',f[3]],['Wrote a review',f[4]]])),
+   card('Do people come back?','Of the members who joined each week, how many were active in the weeks after.',$('div',{className:'co'},...['Joined','Size','Wk 1','Wk 2','Wk 3','Wk 4'].map((h,k)=>$('span',{className:k?'m':'m l',textContent:h})),...d.cohorts.flatMap(w=>[$('span',{className:'l',textContent:day1(w.week)}),$('span',{textContent:w.size}),...w.kept.map(k=>{const s=$('span',{textContent:k==null?'·':w.size?pct(k,w.size):'–'});if(k!=null&&w.size)s.style.background='rgba(255,133,0,'+(.08+.42*k/w.size).toFixed(2)+')';return s})]))),
+   card('Busiest hours','Central time.',hc),card('Busiest days','',bars(['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].map((x,k)=>[x,d.weekdays[k]]))),
+   card('All time','',list([['Yay votes',num(t.yays)+' ('+pct(t.yays,t.yays+t.nays)+')'],['Nay votes',num(t.nays)+' ('+pct(t.nays,t.yays+t.nays)+')'],['Average stars',t.avg_stars==null?'–':Number(t.avg_stars).toFixed(1)+' of 5'],['Reviews',num(t.reviews)],['Reviews with a checked purchase',num(t.checked)],['Comments',num(t.comments)],['Likes and favorites given',num(t.likes)],['Actions per active member',c.active?(acts(c)/c.active).toFixed(1):'–']]))]},
+ Products:d=>{const I=d.items;return[tiles(tile('Products members have used',num(d.totals.products)),tile('Store taps',num(d.now.cur.taps),d.now.cur.taps,d.now.prev.taps)),
+   card('Most voted on','In this period.',bars(I.votes.map(x=>[x.name,x.n,pct(x.yays,x.n)+' Yay']))),card('Highest rated','All time.',list(I.rated.map(x=>[x.name,'★ '+Number(x.stars).toFixed(1)+' ('+num(x.n)+')']))),
+   card('Most sent to stores','What people tap Buy on. These are your money makers.',bars(I.tapped.map(x=>[x.name,x.n]))),card('Most talked about','',bars(I.talked.map(x=>[x.name,x.n]))),
+   card('People are split on','Needs at least 4 votes.',list(I.split.map(x=>[x.name,x.pct+'% Yay of '+num(x.n)]),'No product has enough votes yet.')),
+   card('Busiest categories','',bars(I.categories)),card('What members search','',bars(I.searches)),card('What members ask you to add','Your shopping list for new products.',bars(I.wanted))]},
+ Money:d=>{const c=d.now.cur,p=d.now.prev,M=d.money,a=M.all,mem=d.totals.members,mo=M.months.map(x=>({d:x.m+'-01',earned:x.earned,spent:x.spent})),KN={affiliate:'Affiliate links',subscription:'Memberships',sponsor:'Sponsors'};
+  const mc=(k,w)=>{const x=cols(mo,k,w,30,usd);x.querySelectorAll('.cols button').forEach((b,i)=>{const t=x.querySelector('.tip'),n=new Date(mo[i].d+'T12:00').toLocaleDateString(undefined,{month:'long',year:'numeric'})+': '+usd(mo[i][k])+' '+w;b.ariaLabel=n;b.onclick=b.onmouseenter=b.onfocus=()=>{t.textContent=n}});x.querySelectorAll('details tr').forEach((r,i)=>{r.firstChild.textContent=new Date(mo[i].d+'T12:00').toLocaleDateString(undefined,{month:'short',year:'numeric'})});return x};
+  return[!a.paid&&!a.waiting&&!a.spent?$('div',{className:'card note'},P('No money recorded yet. Once Amazon approves you, import its report under Manage and these numbers fill in.')):'',
+   tiles(tile('Earned',usd(c.earned),c.earned,p.earned),tile('Spent',usd(c.spent),0,undefined,usd(p.spent)+' in the prior '+PER[DAYS]),tile('Profit',usd(c.earned-c.spent)),tile('Profit margin',c.earned?Math.round(100*(c.earned-c.spent)/c.earned)+'%':'–'),tile('Paid to you, all time',usd(a.paid)),tile('Waiting to be paid',usd(a.waiting))),
+   card('What each person is worth','',list([['Earned per member, all time',mem?usd(Math.round((a.paid+a.waiting)/mem)):'–'],['Earned per active member',c.active?usd(Math.round(c.earned/c.active)):'–'],['Cost to get one new member',M.marketing&&c.joined?usd(Math.round(M.marketing/c.joined)):'–'],['Earned per store tap',c.taps?usd(Math.round(c.earned/c.taps)):'–'],['Store taps that became sales',c.taps?(100*c.sales/c.taps).toFixed(1)+'%':'–'],['Refunded or reversed',usd(a.reversed)]]),P('Cost per member uses expenses you import with “ads” or “marketing” in the source name.')),
+   card('Where the money comes from','In this period.',bars(M.kinds.map(([k,n])=>[KN[k]||k,n]),0,usd)),card('Earned each month','',mc('earned','earned')),card('Spent each month','',mc('spent','spent')),card('Taps by store','',bars(M.stores)),
+   card('Memberships','The $2.99 plan is not on sale yet.',list([['Paying members',num(d.totals.supporters)],['Monthly income from them',usd(299*d.totals.supporters)]]))]},
+ Growth:d=>{const v=d.invites,c=d.now.cur,p=d.now.prev,S=d.people.source;return[tiny(d),tiles(tile('New visitors',num(c.new_visitors),c.new_visitors,p.new_visitors),tile('Visitors who join',pct(c.joined,c.new_visitors),0,undefined,num(c.joined)+' joined'),tile('Invite links opened',num(v.opens)),tile('Joined from an invite',num(v.joined),0,undefined,pct(v.joined,c.joined)+' of new members')),
+   card('Where visitors come from','First visit in this period.',bars(S,S.reduce((x,y)=>x+y[1],0))),card('Invites','',steps([['Links opened',v.opens],['Joined',v.joined]]),P('Friends joined per member who shared: '+(v.inviters?(v.joined/v.inviters).toFixed(1):'–')+'. Above 1.0 is strong.')),
+   card('Top inviters','All time. Good people to thank.',bars(v.top)),card('New members','',cols(d.series,'joined','joined',d.step)),card('Store taps','',cols(d.series,'taps','taps',d.step))]}};
+const pick=t=>{TAB=t;scrollTo(0,0);run(show)()};
+function frame(nodes){const tabs=$('div',{className:'tabs',role:'group',ariaLabel:'Dashboard sections'},[...Object.keys(VIEWS),'Manage'].map(t=>$('button',{textContent:t,className:t===TAB?'on':'',ariaPressed:t===TAB,onclick:()=>pick(t)})));
+ const per=TAB==='Manage'?'':$('div',{className:'per',role:'group',ariaLabel:'Time period'},Object.entries(PER).map(([n,l])=>$('button',{textContent:l,className:+n===DAYS?'on':'',ariaPressed:+n===DAYS,onclick:()=>{DAYS=+n;run(show)()}})));
+ app.replaceChildren(tabs,per,...nodes.flat().filter(Boolean),...(TAB==='Manage'?[]:[$('button',{textContent:'Copy this report',onclick:run(async()=>{await navigator.clipboard.writeText('Yay or Nay, '+TAB+', last '+PER[DAYS]+', '+D.today+'\n\n'+[...app.children].slice(2,-2).map(x=>x.innerText.replace(/See the numbers|Tap a bar to see that \w+/g,'').trim()).filter(Boolean).join('\n\n'));say('Report copied. Paste it anywhere.')})}),P('Updated '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'. Your own visits are not counted.')]));tabs.querySelector('.on')?.scrollIntoView({block:'nearest',inline:'center'})}
 async function trustTools(){
  const [sales,warn,receipts]=await Promise.all([api('/rest/v1/rpc/admin_sales',{p_days:30}),api('/rest/v1/rpc/admin_warnings'),api('/rest/v1/rpc/receipt_queue')]);
  const h=t=>$('h2',{textContent:t}),none=t=>$('p',{className:'m',textContent:t}),jpg=t=>/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(t||'');
@@ -107,5 +189,7 @@ async function listingTools(){
     $('button',{textContent:a.approved?'Turn off':'Turn on',onclick:run(async()=>{await api('/rest/v1/sponsored_placements?id=eq.'+a.id,{approved:!a.approved},'PATCH');await show()})}))),
   h('Business ownership requests'),...(claims.length?claims.map(c=>$('div',{className:'card'},$('p',{textContent:'Listing #'+c.item_id+': '+(c.note||'no note')}),...[['Approve','approved'],['Reject','rejected']].map(([l,v])=>$('button',{textContent:l,onclick:run(async()=>{await api('/rest/v1/business_claims?id=eq.'+c.id,{status:v},'PATCH');await show()})})))):[none('None.')]),
   h('Recent staff actions'),...(log.length?log.slice(0,15).map(l=>none(new Date(l.created_at).toLocaleString()+' · '+l.action+' · '+l.target)):[none('None.')])]}
-login();
+if(window.self!==window.top)document.getElementById('back').remove();
+/* already signed in to the app as the owner on this phone? go straight in */
+(async()=>{try{const x=JSON.parse(localStorage.getItem('yaynay-session')||'null');if(x&&x.access&&x.expires>Date.now()+60000){token=x.access;return await enter()}}catch(e){token=''}login()})();
 </script></body></html>

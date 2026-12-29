@@ -631,13 +631,13 @@ async function api(path,body,method,token,extra){
  const r=await fetch(BACKEND.url+path,{method:method||'POST',headers:{apikey:BACKEND.key,Authorization:'Bearer '+(token||BACKEND.key),'Content-Type':'application/json',...extra},body:body?JSON.stringify(body):undefined});
  const t=await r.text(),d=t?JSON.parse(t):{};
  if(!r.ok){const e=new Error(/captcha/i.test(d.msg||'')?'The security check did not go through. Refresh the page and try again.':d.msg||d.error_description||d.message||'Something went wrong. Try again.');e.status=r.status;throw e}return d}
-const blank=()=>({items:S.items,ups:{},hidden:{},rank:{},stars:{},saved:{},models:S.models,custom:S.custom,trend:S.trend,recent:[],comparisons:[],owned:{},requests:[],prefs:{},country:'',state:'',city:'',theme:S.theme});
+const blank=()=>({items:S.items,ups:{},hidden:{},rank:{},stars:{},about:null,saved:{},models:S.models,custom:S.custom,trend:S.trend,recent:[],comparisons:[],owned:{},requests:[],prefs:{},country:'',state:'',city:'',theme:S.theme});
 function adopt(d){const u=d.user,m=u.user_metadata||{};V.adult=false;
  if(!(u.email_confirmed_at||u.confirmed_at))throw new Error('Verify your email first, then sign in.');
  keep({access:d.access_token,refresh:d.refresh_token,expires:Date.now()+(d.expires_in||3600)*1000,id:u.id});
  if(S.owner&&S.owner!==u.id)S=Object.assign(S,blank(),{user:null});
  S.owner=u.id;S.out=false;S.guest=false;
- S.user=Object.assign({onboarded:false},S.user,{email:u.email,username:m.username||u.email.split('@')[0],first:m.first_name||'',last:m.last_name||'',joined:new Date(u.created_at||Date.now()).toLocaleDateString(),verified:true});save()}
+ S.user=Object.assign({onboarded:false},S.user,{email:u.email,username:m.username||u.email.split('@')[0],first:m.first_name||'',last:m.last_name||'',joined:new Date(u.created_at||Date.now()).toLocaleDateString(),verified:true});save();setTimeout(()=>{countVisit();loadAbout()})}
 async function resume(){
  const h=new URLSearchParams(location.hash.slice(1));
  if(h.get('type')==='recovery'&&h.get('access_token')){recovery=h.get('access_token');history.replaceState(null,'',location.pathname);V.auth='newpass';return draw()}
@@ -745,7 +745,7 @@ const TERMS=[['Updated','December 28, 2026. Written in plain language; not yet r
 ['Ending','You can delete your account at any time in Account Settings.'],
 ['Contact','yayornayapp.hq@gmail.com']];
 const PRIVACY=()=>[['Updated','December 28, 2026. Written in plain language; not yet reviewed by a lawyer.'],
-['What we collect','To create an account: first and last name, username, email and password. If you open a friend’s invite link, a random code kept on your device so the open is counted once, and who invited you. When you use it: your votes, star ratings, reviews, comments, likes, profile text and picture, listings, requests, reports, searches by category, and store link taps. Store link taps are counted without your identity if you are not signed in. If you send proof of purchase, only our moderators see it and the picture is deleted once it is checked.'],
+['What we collect','To create an account: first and last name, username, email and password. If you open a friend’s invite link, a random code kept on your device so the open is counted once, and who invited you. When you use it: your votes, star ratings, reviews, comments, likes, profile text and picture, listings, requests, reports, searches by category, and store link taps. Your gender, age group and state are optional and only used as totals. We count visits with a random code kept on your device, plus the type of device, country and the kind of site you came from; this is not tied to your account. For signed-in members we also keep the days they used the app. Store link taps are counted without your identity if you are not signed in. If you send proof of purchase, only our moderators see it and the picture is deleted once it is checked.'],
 ['Browsing','You can browse without an account. Like most websites, our hosting and database services record technical details such as your IP address and browser.'],
 ['On your device','Your sign-in, preferences, saved items and similar settings are kept in your browser on your device.'],
 ['Who sees what','Your username appears with your reviews and comments, and your profile text, color and approved picture are public. Vote totals and star averages are public. Your name and email are not shown to other people. If you joined from a friend’s invite, that friend can see your username and the day you joined.'],
@@ -858,7 +858,7 @@ const PAGES={
   el('div',{className:'card'},el('b',{textContent:'How the score works'}),txt('Each review counts overall stars (40%), the ratings for that kind of product or business (40%) and yay or nay (20%). Listings are ranked only after 5 reviews. The math leans every product toward a neutral 50, with the weight of 10 reviews, so one perfect review cannot beat many strong ones.'),txt('Votes are separate from the score. Nobody can pay to change either one.')),
   el('div',{className:'card'},el('b',{textContent:'Contact us'}),el('a',{href:'mailto:yayornayapp.hq@gmail.com',className:'link',textContent:'yayornayapp.hq@gmail.com'}))]],
  account:['My Account',()=>[accountPage()],1],
- profile:['Profile',()=>[live()&&profileCard(),accountForms().nameForm],1],
+ profile:['Profile',()=>[live()&&profileCard(),accountForms().nameForm,aboutCard()],1],
  security:['Security and sign-in',()=>{const f=accountForms();return[live()&&el('div',{className:'card'},el('b',{textContent:'Email'}),f.mailForm),live()&&el('div',{className:'card'},el('b',{textContent:'Password'}),f.passForm,f.resetBtn),
   live()&&el('div',{className:'card'},el('b',{textContent:'Signed in somewhere else?'}),txt('This signs you out everywhere, including here.','m'),btn('Sign out on all devices',()=>signOut('global'),'wfull gap'))]},1],
  plan:['Membership',()=>[planCard()],1],
@@ -889,7 +889,7 @@ function accountForms(){const u=S.user;
 function settingsView(add){const inn=member(),p=PAGES[V.sub];
  if(p&&(inn||!p[2])){const note=V.note;V.note='';return add(backBar(()=>{armed='';go({tab:'settings',sub:''})}),el('h1',{className:'pagetitle',textContent:p[0]}),note&&el('p',{className:'card center',role:'status',textContent:note}),p[1]())}
  const u=S.user;armed='';
- add(logoTitle('Account Settings'),V.note&&txt(V.note,'center'),
+ add(logoTitle('Account Settings'),V.note&&txt(V.note,'center'),inn&&ownerRow(),
   inn?setGroup(setRow('chart','My Account','Your stats, activity, reviews and invites',page('account')),setRow('person',u.username,'Picture, bio, color, name and nickname',page('profile')),setRow('star','Membership','Planned, not on sale yet',page('plan')))
    :el('div',{className:'card center'},el('b',{textContent:'You are not signed in'}),txt('A free account lets you vote, comment, review and save products.','m'),btn('Create Account',()=>go({auth:'signup'}),'buy wfull'),btn('Sign In',()=>go({auth:'signin'}),'wfull gap')),
   setGroup(inn&&setRow('tag','Shopping preferences','Categories, brands, budget and stores',()=>go({tab:'prefs'})),setRow('phone','Set Location',areaName()||'Not set',page('area'))),
@@ -1295,6 +1295,30 @@ function accountPage(){const box=el('div',null,txt('Loading your numbers…','m 
    card('Invite friends',friends),...activityLists()].flat().filter(Boolean))};
  if(!live()){box.replaceChildren(txt('Your numbers show here once you are online.','m'));return box}
  if(ACCT.d&&session&&ACCT.who===session.id){paint();if(Date.now()-ACCT.at>20000)load()}else load();return box}
+/* Visitor count: one row per device per day, using a random code kept on this device. Never tied to the account. */
+const newCode=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');
+function cameFrom(){if(V.ref)return'Invite link';const u=(new URLSearchParams(location.search).get('utm_source')||'').toLowerCase();let h='';try{h=document.referrer?new URL(document.referrer).hostname.replace(/^www\./,''):''}catch(e){}const x=u||h;if(!x||h===location.hostname&&!u)return'Direct';
+ for(const[re,n]of[[/google/,'Google'],[/bing/,'Bing'],[/facebook|fb\.|^fb$/,'Facebook'],[/instagram|^ig$/,'Instagram'],[/tiktok/,'TikTok'],[/twitter|x\.com|^t\.co$|^x$/,'X'],[/youtu/,'YouTube'],[/reddit/,'Reddit'],[/snapchat/,'Snapchat']])if(re.test(x))return n;return'Other site'}
+async function countVisit(){if(!live())return;const k=dayKey()+(session?'+':'');if(S.counted===k||S.counted===dayKey()+'+')return;S.counted=k;S.visitor=S.visitor||newCode();save();
+ const kind=phoneKind(),device=kind==='android'?'Android':kind==='ios'?(/iphone|ipod/i.test(navigator.userAgent)?'iPhone':'iPad'):'Computer';let country=null;
+ try{const t=await (await fetch('/cdn-cgi/trace')).text(),m=/^loc=([A-Z]{2})$/m.exec(t);if(m)country=m[1]}catch(e){}
+ try{await rpc('visit',{p_visitor:S.visitor,p_device:device,p_country:country,p_source:cameFrom()})}catch(e){S.counted='';save()}}
+/* Optional questions about the member. Skipping is always fine, and answers can be changed or cleared in Profile. */
+async function loadAbout(){if(!live()||!session||S.about)return;try{const[a]=await get('/rest/v1/demographics?select=gender,age_band,region');S.about=a||{ask:true};save();if(S.about.ask&&V.tab==='home'&&!V.c&&!V.q&&!V.auth&&!document.activeElement?.matches('input,textarea,select'))draw()}catch(e){}}
+function aboutForm(done){const a=S.about||{},pick=(label,opts,v)=>{const e=el('select',{ariaLabel:label},[el('option',{value:'',textContent:label+': rather not say'}),...opts.map(([k,l])=>el('option',{value:k,textContent:l}))]);e.value=v||'';return e},
+ g=pick('Gender',[['male','Male'],['female','Female'],['other','Other']],a.gender),y=pick('Age',['13-17','18-24','25-34','35-44','45-54','55-64','65+'].map(x=>[x,x]),a.age_band),w=pick('State',[...ST.map(x=>[x,x]),['Outside US','Outside the US']],a.region),err=txt('','warn');err.role='alert';
+ const send1=btn('Save',async()=>{send1.disabled=true;const v={gender:g.value||null,age_band:y.value||null,region:w.value||null};try{await api('/rest/v1/demographics?on_conflict=user_id',v,'POST',session.access,{Prefer:'resolution=merge-duplicates'});S.about=v;save();done?done():(V.note='Saved.',draw())}catch(e){err.textContent='Not saved: '+e.message;send1.disabled=false}},'buy wfull gap');
+ return el('div',null,g,y,w,err,send1)}
+const aboutNote='Optional. Helps us know who uses Yay or Nay. We only look at totals, and nobody else can see your answers.';
+const aboutCard=()=>live()&&el('div',{className:'card'},el('b',{textContent:'About you'}),txt(aboutNote,'m'),aboutForm());
+const askHome=homeView;
+homeView=add=>{askHome(add);if(!member()||!S.about||!S.about.ask||V.c||V.id||V.all||V.group||V.q)return;const at=app.querySelector('.reel,.shelf');if(!at)return;
+ at.after(el('div',{className:'card'},el('b',{textContent:'Quick question about you'}),txt(aboutNote,'m'),aboutForm(()=>{say('Thank you');draw()}),btn('No thanks',()=>{S.about={skip:true};save();draw()},'textlink')))};
+/* The owner gets a door to the master dashboard. The server decides who that is and refuses everyone else. */
+let OWNER={};
+function ownerRow(){if(!live()||!session)return null;if(OWNER.who!==session.id){OWNER={who:session.id,yes:false};rpc('is_owner').then(y=>{if(y===true){OWNER.yes=true;if(V.tab==='settings'&&!V.sub)draw()}}).catch(()=>{OWNER={}})}
+ return OWNER.yes?setGroup(setRow('lock','Master dashboard','Only you can see this: members, money, growth',()=>openDashboard())):null}
+let openDashboard=()=>{location.href='/dashboard'};
 const planCard=()=>el('div',{className:'card'},el('h2',{textContent:'Supporter membership'}),txt('Planned. Not on sale yet, and nothing is charged.','warn'),
  txt(PRICE.month+' or '+PRICE.year+'.'),txt('• Your comments can appear in a labeled Supporter spotlight'),txt('• A Supporter badge on your profile'),txt('• You help pay for the app'),
  txt('Profiles, pictures, comments and likes stay free. Paying never changes votes, scores or review order.','m'));
@@ -1325,5 +1349,5 @@ draw=()=>{const a=document.activeElement,inside=a&&a!==document.body&&(app.conta
  lastPlace=p;if(V.note&&V.note!==lastNote)say(V.note);lastNote=V.note};
 const quietCast=cast;cast=(i,n,stay)=>{quietCast(i,n,stay);if(member())say(myv(i)?'You voted '+(myv(i)===1?'Yay':'Nay')+' on '+i.name:'Vote removed from '+i.name)};
 loadCustom();setTheme();applyOpt();if(opt('splash')!==false)splash();if(opt('start')==='vote'&&!location.hash)V.tab='vote';V.max=(S.prefs||{}).budget||'';
-{const a=new URLSearchParams(location.hash.slice(1));V.ref=(a.get('ref')||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12);V.link=a.get('item')||'';if(V.ref||V.link)history.replaceState(null,'',location.pathname+location.search);if(V.ref&&!S.user){V.auth='signup';invited(V.ref)}}if(live())resume().then(loadTrending);else draw();
+{const a=new URLSearchParams(location.hash.slice(1));V.ref=(a.get('ref')||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12);V.link=a.get('item')||'';if(V.ref||V.link)history.replaceState(null,'',location.pathname+location.search);if(V.ref&&!S.user){V.auth='signup';invited(V.ref)}}if(live())resume().then(()=>{loadTrending();countVisit();loadAbout()});else draw();
 </script></body></html>
