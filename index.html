@@ -251,7 +251,7 @@ langWatch.observe(document.documentElement,{subtree:true,childList:true,characte
 {const D=Date.prototype;for(const k of['toLocaleDateString','toLocaleString','toLocaleTimeString']){const o=D[k];D[k]=function(l,x){return o.call(this,l||(LANG==='en'?undefined:LANG),x)}}}
 async function setLang(c){if(c!=='en'){const r=await fetch('lang/'+c+'.json?v='+LANGV);if(!r.ok)throw new Error('That language could not load. Check your connection and try again.');const d=await r.json();LANG=c;useWords(d)}else WORDS=null;
  LANG=c;try{localStorage.setItem(LKEY,c)}catch(e){}const h=document.documentElement;h.lang=c;h.dir=RTL.includes(c)?'rtl':'ltr';h.classList.remove('langwait');putAll(document.body)}
-const LANGV=2;
+const LANGV=3;
 if(LANG!=='en'){document.documentElement.classList.add('langwait');const c=LANG;setLang(c).catch(()=>{document.documentElement.classList.remove('langwait')})}
 /* the picker: every language in its own words, with the English name beside it */
 function langPick(){const e=el('select',{ariaLabel:'Language'},LANGS.map(([c,n,en])=>el('option',{value:c,textContent:c==='en'?n:n+' ('+en+')'})));e.setAttribute('translate','no');e.value=LANG;const err=txt('','warn');err.setAttribute('role','status');
@@ -847,7 +847,7 @@ function authView(add){const a=V.auth||'welcome',back=backBar(()=>go({auth:backT
   return add(back,langPick(),head('Sign In'),form([mail,pw],'Sign In',async()=>{if(!okMail(mail.value.trim())||!pw.value)return'Enter your email and password.';
    adopt(await api('/auth/v1/token?grant_type=password',{email:mail.value.trim(),password:pw.value}));go({auth:null,tab:'home'})}),el('p',{className:'center'},link('Forgot password?','recover'),' · ',link('Resend verification email','resend')),legal)}
  if(a==='recover'){const mail=field2('Email','email','email');return add(back,head('Reset password'),form([mail],'Send reset link',async()=>{if(!okMail(mail.value.trim()))return'Enter a valid email address.';
-   await api('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:mail.value.trim()});return'If that email has an account, a reset link is on its way.'}))}
+   await api('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:mail.value.trim()});return'If that email has an account, a reset link is on its way. Not there after a minute? Check spam or junk.'}))}
  if(a==='confirm')return add(back,head('Confirm your email'),txt('Tap the button to finish.','center'),form([],'Confirm my email',async()=>{const d=await useMailed();if(!d.access_token)return'Almost done. Open the link we sent to your other email too.';adopt(d);go({auth:null,tab:'home'})}));
  if(a==='newpass'){const p1=field2('New password (10 or more characters)','password','new-password'),p2=field2('Confirm password','password','new-password');
   return add(back,head('Choose a new password'),form([p1,p2],'Save password',async()=>{if(p1.value.length<10)return'Password needs at least 10 characters.';if(p1.value!==p2.value)return'Passwords do not match.';
