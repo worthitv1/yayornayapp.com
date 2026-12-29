@@ -251,7 +251,7 @@ langWatch.observe(document.documentElement,{subtree:true,childList:true,characte
 {const D=Date.prototype;for(const k of['toLocaleDateString','toLocaleString','toLocaleTimeString']){const o=D[k];D[k]=function(l,x){return o.call(this,l||(LANG==='en'?undefined:LANG),x)}}}
 async function setLang(c){if(c!=='en'){const r=await fetch('lang/'+c+'.json?v='+LANGV);if(!r.ok)throw new Error('That language could not load. Check your connection and try again.');const d=await r.json();LANG=c;useWords(d)}else WORDS=null;
  LANG=c;try{localStorage.setItem(LKEY,c)}catch(e){}const h=document.documentElement;h.lang=c;h.dir=RTL.includes(c)?'rtl':'ltr';h.classList.remove('langwait');putAll(document.body)}
-const LANGV=4;
+const LANGV=5;
 if(LANG!=='en'){document.documentElement.classList.add('langwait');const c=LANG;setLang(c).catch(()=>{document.documentElement.classList.remove('langwait')})}
 /* the picker: every language in its own words, with the English name beside it */
 function langPick(){const e=el('select',{ariaLabel:'Language'},LANGS.map(([c,n,en])=>el('option',{value:c,textContent:c==='en'?n:n+' ('+en+')'})));e.setAttribute('translate','no');e.value=LANG;const err=txt('','warn');err.setAttribute('role','status');
@@ -942,7 +942,8 @@ const PAGES={
    txt('Yay or Nay is using about '+kb+' KB on this device.','m center')]}],
  help:['Help',()=>[el('div',{className:'card'},el('b',{textContent:'How votes work'}),txt('Tap Yay if a product is worth buying or Nay if it is not. You get one vote per product and can change or remove it at any time.')),
   el('div',{className:'card'},el('b',{textContent:'How the score works'}),txt('The score is based on each review’s overall stars (40%), its ratings for that kind of product or business (40%) and its yay or nay (20%). Listings are ranked only after 5 reviews. The math leans every product toward a neutral 50, with the weight of 10 reviews, so one perfect review cannot beat many strong ones.'),txt('Votes are separate from the score. Nobody can pay to change either one.')),
-  el('div',{className:'card'},el('b',{textContent:'Contact us'}),el('a',{href:'mailto:yayornayapp.hq@gmail.com',className:'link',textContent:'yayornayapp.hq@gmail.com'}))]],
+  el('div',{className:'card'},el('b',{textContent:'Contact us'}),el('a',{href:'mailto:yayornayapp.hq@gmail.com',className:'link',textContent:'yayornayapp.hq@gmail.com'})),
+  el('div',{className:'card'},el('b',{textContent:'Advertise with us'}),txt('Brands and businesses can have a labeled Sponsored spot on Home or in a category. It never changes votes, scores or order. Email us to ask about one.'),el('a',{href:'mailto:yayornayapp.hq@gmail.com?subject='+encodeURIComponent('Advertise on Yay or Nay'),className:'link',textContent:'Email us about advertising'}))]],
  account:['My Account',()=>[accountPage()],1],
  profile:['Profile',()=>[live()&&profileCard(),accountForms().nameForm,aboutCard()],1],
  security:['Security and sign-in',()=>{const f=accountForms();return[live()&&el('div',{className:'card'},el('b',{textContent:'Email'}),f.mailForm),live()&&el('div',{className:'card'},el('b',{textContent:'Password'}),S.user.nopass?txt('You sign in with Google, so you do not need a password. To add one, use the button below.','m'):f.passForm,f.resetBtn),
@@ -1421,9 +1422,8 @@ document.head.append(el('style',{textContent:`
 .sponsor .slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;aspect-ratio:8/3;border:2px dashed var(--l);border-radius:16px;text-align:center;overflow:hidden}
 .sponsor img{display:block;width:100%;aspect-ratio:8/3;object-fit:cover;border-radius:16px}`}));
 let banner,bannerAt=0;
-function fillSlot(box){const b=banner;box.replaceChildren(el('small',{textContent:b?'Sponsored · '+b.name:'Sponsored'}),
- b&&/^data:image\/jpeg;base64,/.test(b.image)&&/^https:\/\//.test(b.link)?el('a',{href:b.link,target:'_blank',rel:'sponsored noopener noreferrer'},el('img',{src:b.image,alt:'Advertisement from '+b.name}))
- :el('div',{className:'slot'},el('b',{textContent:'Your brand here'}),txt('yayornayapp.hq@gmail.com','m')))}
+function fillSlot(box){const b=banner,ok=b&&/^data:image\/jpeg;base64,/.test(b.image)&&/^https:\/\//.test(b.link);box.hidden=!ok; // no brand, no space: members never see an empty spot
+ box.replaceChildren(...(ok?[el('small',{textContent:'Sponsored · '+b.name}),el('a',{href:b.link,target:'_blank',rel:'sponsored noopener noreferrer'},el('img',{src:b.image,alt:'Advertisement from '+b.name}))]:[]))}
 function sponsorSlot(){const box=el('aside',{className:'sponsor',ariaLabel:'Sponsored'});fillSlot(box);
  if(Date.now()-bannerAt>60000){bannerAt=Date.now();rpc('home_banner').then(r=>{banner=r[0];document.querySelectorAll('.sponsor').forEach(fillSlot)}).catch(()=>{})}
  return box}
