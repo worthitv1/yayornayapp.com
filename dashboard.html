@@ -34,16 +34,22 @@ async function personToken(key){const t=await loadCheck();return new Promise((ok
  const end=(f,v)=>{try{t.remove(id)}catch(e){}wrap.remove();f(v)};stop.onclick=()=>end(no,new Error('Security check cancelled.'));
  id=t.render(spot,{sitekey:key,callback:v=>end(ok,v),'error-callback':()=>{end(no,new Error('The security check did not work. Try again.'));return true}})})}
 const CAPTCHA='0x4AAAAAAHGkaDXbLZjpDd55';
-async function api(path,body,method,extra){if(CAPTCHA&&NEEDS_CHECK.test(path))body=Object.assign({},body,{gotrue_meta_security:{captcha_token:await personToken(CAPTCHA)}});
+/* Shares the app's sign-in and keeps it renewed, so the owner signs in once on this phone. */
+const SKEY='yaynay-session';let ses=null,renewing=null;
+const readSes=()=>{try{ses=JSON.parse(localStorage.getItem('yaynay-session')||'null')}catch(e){ses=null}return ses};
+const keepSes=d=>{ses={access:d.access_token,refresh:d.refresh_token,expires:Date.now()+(d.expires_in||3600)*1000,id:d.user.id};token=ses.access;try{localStorage.setItem(SKEY,JSON.stringify(ses))}catch(e){}};
+const renew=()=>renewing||(renewing=(async()=>{try{const old=ses;readSes();if(!ses)ses=old;if(ses.expires>Date.now()+60000){token=ses.access;return}const t=token;token='';try{keepSes(await call('/auth/v1/token?grant_type=refresh_token',{refresh_token:ses.refresh}))}catch(e){token=t;throw e}}finally{renewing=null}})());
+async function api(path,body,method,extra){if(ses&&token&&!/^\/auth/.test(path)&&ses.expires<Date.now()+60000)await renew();return call(path,body,method,extra)}
+async function call(path,body,method,extra){if(CAPTCHA&&NEEDS_CHECK.test(path))body=Object.assign({},body,{gotrue_meta_security:{captcha_token:await personToken(CAPTCHA)}});
  const r=await fetch(cfg.url+path,{method:method||'POST',headers:{apikey:cfg.key,Authorization:'Bearer '+(token||cfg.key),'Content-Type':'application/json',...extra},body:method==='GET'?undefined:JSON.stringify(body||{})});
- const t=await r.text(),d=t?JSON.parse(t):null;if(!r.ok)throw new Error((d&&(d.message||d.msg||d.error_description))||'Request failed');return d}
+ const t=await r.text(),d=t?JSON.parse(t):null;if(!r.ok)throw Object.assign(new Error((d&&(d.message||d.msg||d.error_description))||'Request failed'),{status:r.status});return d}
 const run=f=>async()=>{say('');try{await f()}catch(e){say(e.message)}};
 function login(){const u=field('Supabase project URL','url',cfg.url),k=field('Public anon key (never the service key)','text',cfg.key),m=field('Email','email'),p=field('Password','password');
  const more=$('details',null,$('summary',{textContent:'Connection settings'}),u,k);app.replaceChildren($('p',{className:'m',textContent:'Only the owner account can open this page.'}),m,p,$('button',{textContent:'Sign in',onclick:run(async()=>{cfg={url:u.value.trim().replace(/\/+$/,''),key:k.value.trim()};
   if(!/^https:\/\//.test(cfg.url))throw new Error('The project URL must start with https://');
   if(cfg.key.startsWith('sb_secret_')||/service_role/.test(atob((cfg.key.split('.')[1]||'').replace(/-/g,'+').replace(/_/g,'/'))))throw new Error('That is a secret key. Use the public anon key.');
   try{localStorage.setItem('yaynay-admin',JSON.stringify(cfg))}catch(e){}
-  token='';token=(await api('/auth/v1/token?grant_type=password',{email:m.value.trim(),password:p.value})).access_token;await enter()})}),more)}
+  token='';keepSes(await api('/auth/v1/token?grant_type=password',{email:m.value.trim(),password:p.value}));await enter()})}),more)}
 const money=c=>(c<0?'-$':'$')+(Math.abs(c)/100).toFixed(2);
 function parseCSV(t){const rows=t.trim().split(/\r?\n/).map(l=>l.split(',').map(x=>x.trim()));const head=rows.shift().map(x=>x.toLowerCase());
  for(const h of ['kind','source','ref','status','amount','date'])if(!head.includes(h))throw new Error('Missing column: '+h);
@@ -69,7 +75,7 @@ async function tools(){const [s,reports]=await Promise.all([api('/rest/v1/rpc/ad
   ...(await trustTools()),
   ...(await communityTools()),
   ...(await listingTools()),
-  $('button',{textContent:'Sign out of the dashboard',onclick:()=>{token='';login()}})]}
+  $('button',{textContent:'Back to the app',onclick:()=>{location.href='/'}})]}
 /* ---------- analytics ---------- */
 const num=v=>v==null?'–':Number(v).toLocaleString('en-US'),pct=(a,b)=>b?Math.round(100*a/b)+'%':'–',usd=c=>money(c).replace(/\B(?=(\d{3})+(?!\d)\.)/g,','),day1=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});
 const PER={7:'7 days',30:'30 days',90:'90 days',365:'12 months'};
@@ -191,5 +197,9 @@ async function listingTools(){
   h('Recent staff actions'),...(log.length?log.slice(0,15).map(l=>none(new Date(l.created_at).toLocaleString()+' · '+l.action+' · '+l.target)):[none('None.')])]}
 if(window.self!==window.top)document.getElementById('back').remove();
 /* already signed in to the app as the owner on this phone? go straight in */
-(async()=>{try{const x=JSON.parse(localStorage.getItem('yaynay-session')||'null');if(x&&x.access&&x.expires>Date.now()+60000){token=x.access;return await enter()}}catch(e){token=''}login()})();
+const start=async()=>{say('');if(!readSes()||!ses.refresh)return login();
+ try{token=ses.access;await renew();await enter()}catch(e){
+  if([400,401,403].includes(e.status)||/only for the owner/.test(e.message)){token='';login();return say(e.message.includes('owner')?e.message:'Please sign in again.')}
+  app.replaceChildren($('p',{textContent:'Could not load the dashboard: '+e.message}),$('button',{textContent:'Try again',onclick:start}))}};
+start();
 </script></body></html>

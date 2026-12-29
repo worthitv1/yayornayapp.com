@@ -625,7 +625,15 @@ async function personToken(key){const t=await loadCheck();return new Promise((ok
 async function leaked(pw){try{const h=[...new Uint8Array(await crypto.subtle.digest('SHA-1',new TextEncoder().encode(pw)))].map(b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
  const r=await fetch('https://api.pwnedpasswords.com/range/'+h.slice(0,5),{headers:{'Add-Padding':'true'},signal:AbortSignal.timeout(5000)});if(!r.ok)return false;
  return(await r.text()).split('\n').some(l=>{const[a,n]=l.trim().split(':');return a===h.slice(5)&&+n>0})}catch(e){return false}}
-async function api(path,body,method,token,extra){
+/* Stay signed in: renew the sign-in before it runs out, once at a time, and only drop it when the server says it is no longer valid. */
+let renewing=null;
+function renew(force){if(renewing)return renewing;try{const x=JSON.parse(localStorage.getItem(SKEY)||'null');if(x&&x.id===session.id&&x.expires>session.expires)session=x}catch(e){}
+ if(!force&&session.expires>Date.now()+60000)return Promise.resolve();
+ return renewing=(async()=>{try{adopt(await api('/auth/v1/token?grant_type=refresh_token',{refresh_token:session.refresh}))}catch(e){if([400,401,403].includes(e.status)){keep(null);S.user=null;save();e.over=true}throw e}finally{renewing=null}})()}
+async function api(path,body,method,token,extra){const own=!!(session&&token&&token===session.access);
+ if(own){try{await renew()}catch(e){if(e.over){draw();throw new Error('You were signed out. Please sign in again.')}}if(session)token=session.access}
+ try{return await call(path,body,method,token,extra)}catch(e){if(!own||e.status!==401||!session||/^\/auth/.test(path))throw e;await renew(true);return call(path,body,method,session.access,extra)}}
+async function call(path,body,method,token,extra){
  if(body&&body.password&&(/^\/auth\/v1\/signup/.test(path)||(method==='PUT'&&path==='/auth/v1/user'))&&await leaked(body.password))throw new Error('That password has shown up in a data leak somewhere, so it is easy to guess. Please pick a different one.');
  if(BACKEND.captcha&&NEEDS_CHECK.test(path))body=Object.assign({},body,{gotrue_meta_security:{captcha_token:await personToken(BACKEND.captcha)}});
  const r=await fetch(BACKEND.url+path,{method:method||'POST',headers:{apikey:BACKEND.key,Authorization:'Bearer '+(token||BACKEND.key),'Content-Type':'application/json',...extra},body:body?JSON.stringify(body):undefined});
@@ -645,8 +653,7 @@ async function resume(){
  if(h.get('access_token')&&h.get('refresh_token')){const at=h.get('access_token'),rt=h.get('refresh_token');history.replaceState(null,'',location.pathname);
   try{const user=await api('/auth/v1/user',null,'GET',at);adopt({user,access_token:at,refresh_token:rt,expires_in:+h.get('expires_in')||3600});V.auth=null}catch(e){V.auth='signin'}return draw()}
  if(!session){if(S.user){S.user=null;save()}return draw()}
- if(session.expires<Date.now()+60000)try{adopt(await api('/auth/v1/token?grant_type=refresh_token',{refresh_token:session.refresh}))}
-  catch(e){if(e.status){keep(null);S.user=null;save()}}
+ if(session.expires<Date.now()+60000||!S.user)try{await renew(true)}catch(e){}
  draw()}
 // Shared listings, reviews and votes. Listings match on the same key the server builds.
 const keyOf=i=>[i.c,i.s,i.name,i.city||'',i.state||'',i.city?nation(i):''].join('|').toLowerCase();
