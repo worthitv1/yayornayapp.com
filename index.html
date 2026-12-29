@@ -53,6 +53,17 @@ summary{min-height:28px;padding:3px 0}.who .textlink{min-height:28px}:root[data-
 .sb{position:relative;display:inline-block;line-height:1.1;white-space:nowrap;color:#777;letter-spacing:0;font-family:system-ui,sans-serif;vertical-align:-1px}:root[data-theme=light] .sb{color:#8c8c8c}.sb i{position:absolute;left:0;top:0;overflow:hidden;color:var(--w);font-style:normal;white-space:nowrap}
 .sp{display:block;margin:4px auto;padding:6px 0;border:0;background:none;touch-action:pan-y;cursor:pointer;line-height:1}.sp .sb{font-size:clamp(40px,13vw,52px);pointer-events:none;display:block}
 .rate{text-align:center}.rate .yn{margin:8px 0}.rate .big{font-size:18px;font-weight:700;margin:2px 0}.starline{font-size:12px;color:var(--w);font-weight:700}
+.backbar{display:flex;justify-content:space-between;align-items:center;margin:0 0 12px}.backbar button{width:52px;height:52px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}.backbar .tohome{border-radius:14px;border:0;background:none;overflow:hidden}.backbar img{width:52px;height:52px;display:block}
+.pagetitle{margin:4px 0 10px;font-size:24px}
+.reelhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:20px}.reelhead h2{margin:0}.reelhead button{width:40px;height:40px;padding:0;border-radius:50%;font-size:14px;flex:none}
+.reel{position:relative;overflow:hidden;margin:8px -14px 4px;padding:12px 0 14px;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;-webkit-mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
+.reel .track{display:flex;gap:10px;width:max-content;will-change:transform}.reel .mini{flex:0 0 150px;width:150px;will-change:transform;backface-visibility:hidden}.reel .mini b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.reel .mini.mid{border-color:var(--o);box-shadow:0 0 0 1px var(--o),0 6px 22px #ff850055}.reel .pic{transition:font-size .3s}.reel .mid .pic{font-size:54px}
+.stack{position:relative;margin:10px 0 0}.stack .deck{transition:transform .28s ease,opacity .28s;position:relative;overflow:hidden;padding:14px}.stack .under{position:absolute;inset:0;transform:translateY(12px) scale(.94);opacity:.55;pointer-events:none}.stack .top.fresh{animation:rise .24s ease-out}
+.stack .photo{height:min(215px,26vh)}.stamp{position:absolute;top:26px;z-index:2;font-size:34px;font-weight:900;padding:2px 14px;border:5px solid;border-radius:12px;opacity:0;pointer-events:none;background:#000b}.stamp.y{left:22px;color:#5fd38a;transform:rotate(-14deg)}.stamp.n{right:22px;color:#ff7a70;transform:rotate(14deg)}
+.yn+.skip{margin-top:0}.try b{font-size:17px}
+button{transition:transform .12s}button:active{transform:scale(.96)}.sp:active,.reel button:active{transform:none}
+#app{overflow-x:clip}.enter{animation:enter .26s ease-out}@keyframes enter{from{opacity:0;transform:translateY(10px)}}@keyframes rise{from{transform:translateY(12px) scale(.94)}}
 </style></head><body><main id="app"></main><nav id="nav" aria-label="Main"></nav><div id="say" role="status" aria-live="polite"></div>
 <script>window.WORTHIT_BACKEND={url:'https://pdhgngiyhigqpaaoclpx.supabase.co',captcha:'0x4AAAAAAHGkaDXbLZjpDd55',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBkaGduZ2l5aGlncXBhYW9jbHB4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzMDYyNzEsImV4cCI6MjExMzg4MjI3MX0.c5AahgHBC8dFMDVmzXL3fiMj2so1PjkHs7IdUBtX5ew'};</script>
 <script>
@@ -295,7 +306,7 @@ function list(items,ranked){const cards=items.filter(visible).map((i,k)=>{const 
    el('div',{className:'m',textContent:n+' review'+(n===1?'':'s')+' · '+conf(n)+(tags(i)[0]?' · '+tags(i)[0]:'')}),starText(i)&&el('div',{className:'starline',textContent:starText(i)})),
    btn(V.cmp.includes(i.id)?'✓ Comparing':'+ Compare',()=>toggleCmp(i.id),'small'+(V.cmp.includes(i.id)?' on':''))),
  badge(i))});return cards.length?[el('div',{className:'cards'},cards)]:[]}
-function open(i){const h=S.hits&&S.hits.day===dayKey()?S.hits:{day:dayKey(),n:{}};h.n[i.id]=(h.n[i.id]||0)+1;S.hits=h;if(V.tab==='home'&&!V.c&&V.q.trim())record(i.c,i.s,i.m);if(opt('history')!==false)S.recent=[i.id,...S.recent.filter(x=>x!==i.id)].slice(0,8);save();go({from:V.tab==='review'?'review':'',tab:'home',id:i.id,c:i.c,s:i.s,m:i.m||null,q:''})}
+function open(i){const h=S.hits&&S.hits.day===dayKey()?S.hits:{day:dayKey(),n:{}};h.n[i.id]=(h.n[i.id]||0)+1;S.hits=h;if(V.tab==='home'&&!V.c&&V.q.trim())record(i.c,i.s,i.m);if(opt('history')!==false)S.recent=[i.id,...S.recent.filter(x=>x!==i.id)].slice(0,8);save();go({from:V.tab==='home'&&V.c?'':V.tab,fromQ:V.tab==='home'?V.q:'',tab:'home',id:i.id,c:i.c,s:i.s,m:i.m||null,q:''})}
 const byId=ids=>ids.map(id=>S.items.find(i=>i.id===id)).filter(i=>i&&visible(i));
 const models=k=>[...(MODELS[k]||[]),...(S.models[k]||[])];
 const modelBtn=(k,m,label)=>btn(label||m,()=>go({c:CAR,s:k,m,id:null,q:''}));
@@ -375,20 +386,50 @@ function collections(){const vis=S.items.filter(visible),proven=vis.filter(i=>ra
  out.push(...shelf('Recently added','',vis.filter(i=>/^u\d/.test(i.id)).slice(-10).reverse()));
  if(!proven.length)out.push(txt('“Top Yays” and “Best under” lists appear once products have 5 real reviews.','m center'));
  return out}
+/* Reels: rows of products that keep rolling left to right and loop forever. Touch, hover or keyboard focus holds them; swipe spins them. */
+const REELS={},STEP=160;let reeling=0,reelLast=0;
+const reelsOff=()=>opt('reels')===false,calm=matchMedia('(prefers-reduced-motion: reduce)');
+function reel(name,speed,make){const set=make();if(!set.length)return null;if(set.length<2||calm.matches)return el('div',{className:'shelf'},set);
+ const n=set.length,w=n*STEP,copies=Math.max(2,Math.ceil(1100/w)+1),cards=[...set];
+ for(let k=1;k<copies;k++)for(const c of make()){c.tabIndex=-1;c.setAttribute('aria-hidden','true');cards.push(c)}
+ const track=el('div',{className:'track'},cards),box=el('div',{className:'reel'},track),old=REELS[name],R=REELS[name]={box,track,cards,n,w,speed,x:old?old.x%w:-w+20,v:0,rest:0,seen:true,mid:null};
+ let d=null,moved=false;
+ box.onpointerdown=e=>{if(e.button)return;d={x:e.clientX,from:R.x,t:e.timeStamp,last:e.clientX};moved=false;R.v=0;R.held=true};
+ box.onpointermove=e=>{if(!d)return;const dx=e.clientX-d.x;if(!moved&&Math.abs(dx)<8)return;if(!moved){moved=true;try{box.setPointerCapture(e.pointerId)}catch(z){}}
+  const dt=Math.max(1,e.timeStamp-d.t);R.v=.6*R.v+.4*(e.clientX-d.last)/dt*1000;d.t=e.timeStamp;d.last=e.clientX;R.x=d.from+dx};
+ const up=()=>{if(!d)return;d=null;R.held=false;R.rest=performance.now()+(moved?300:900);R.v=moved?Math.max(-1800,Math.min(1800,R.v)):0};
+ box.onpointerup=up;box.onpointercancel=up;box.addEventListener('click',e=>{if(moved){e.preventDefault();e.stopPropagation();moved=false}},true);
+ box.onpointerenter=e=>{if(e.pointerType==='mouse')R.hover=true};box.onpointerleave=()=>{R.hover=false};
+ box.addEventListener('wheel',e=>{if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();R.x-=e.deltaX;R.rest=performance.now()+900}},{passive:false});
+ box.onfocusin=null;box.addEventListener('focusin',e=>{const k=cards.indexOf(e.target.closest('.mini'));if(k>=0&&e.target.matches(':focus-visible')){R.x=box.clientWidth/2-k*STEP-75;R.keep=true}});box.addEventListener('focusout',()=>{R.keep=false});box.addEventListener('scroll',()=>{box.scrollLeft=0});
+ if(window.IntersectionObserver)new IntersectionObserver(a=>{R.seen=a[a.length-1].isIntersecting}).observe(box);
+ if(!reeling)reeling=requestAnimationFrame(rollReels);return box}
+function rollReels(now){const dt=Math.min(50,now-(reelLast||now))/1000;reelLast=now;let any=false;
+ for(const k in REELS){const R=REELS[k];if(!R.box.isConnected){R.gone=(R.gone||0)+1;if(R.gone<30)any=true;continue}any=true;if(!R.seen&&R.drawn)continue;
+  if(!R.held&&!R.keep){if(Math.abs(R.v)>12){R.x+=R.v*dt;R.v*=Math.pow(.05,dt)}else{R.v=0;if(!R.hover&&now>R.rest&&!reelsOff()&&!document.hidden)R.x+=R.speed*dt}}
+  if(!R.keep){while(R.x>0)R.x-=R.w;while(R.x<=-R.w)R.x+=R.w}
+  R.track.style.transform='translate3d('+R.x.toFixed(2)+'px,0,0)';
+  const W=R.box.clientWidth,h=W/2;let best=null,bd=1e9;R.drawn=true;
+  for(let j=0;j<R.cards.length;j++){const o=R.x+j*STEP+75-h,a=Math.abs(o);if(a>h+STEP)continue;if(a<bd){bd=a;best=R.cards[j]}
+   const t=Math.max(-1,Math.min(1,o/Math.max(h,220)));R.cards[j].style.transform='perspective(700px) rotateY('+(-t*34).toFixed(1)+'deg) scale('+(1.04-Math.abs(t)*.16).toFixed(3)+')'}
+  if(best!==R.mid){R.mid&&R.mid.classList.remove('mid');best&&best.classList.add('mid');R.mid=best}}
+ reeling=any?requestAnimationFrame(rollReels):0;if(!any)reelLast=0}
+const reelHead=t=>{const b=btn('',()=>{S.opt=Object.assign({},S.opt,{reels:reelsOff()});save();document.querySelectorAll('.reelhead button').forEach(x=>x.paint())});b.paint=()=>{b.textContent=reelsOff()?'▶':'❚❚';b.setAttribute('aria-label',reelsOff()?'Start the moving products':'Pause the moving products')};b.paint();return el('div',{className:'reelhead'},h2(t),calm.matches?null:b)};
+const reelShelf=(name,title,note,items,speed,label)=>items.length?[reelHead(title),note&&txt(note,'m'),reel(name,speed,()=>items.map(i=>mini(i,label&&label(i))))]:[];
 // Trending = most yays from members. Daily picks fill empty spots and are labeled as picks.
 const plural=(n,w)=>n+' '+w+(n===1?'':'s');
 const listed=()=>S.items.filter(i=>visible(i)&&!i.city&&!isLoc(i)&&!restricted(i.c,i.s));
 const yayCount=i=>tally(i).y;
-function trendingTop(){const top=listed().filter(yayCount).sort((a,b)=>yayCount(b)-yayCount(a)||daily(a.id)-daily(b.id)).slice(0,3),real=top.length;
- const seen=new Set(top.map(i=>groupOf(i.c).n));for(const i of mix())if(top.length<3&&!top.includes(i)&&!seen.has(groupOf(i.c).n))top.push(i);
- return el('div',null,txt('The most yays from members.'+(real<3?' Daily picks fill the empty spots for now.':''),'m'),
-  el('div',{className:'top3'},top.map(i=>mini(i,yayCount(i)?'👍 '+plural(yayCount(i),'yay'):'Daily pick'))))}
+function trendingTop(){const top=listed().filter(yayCount).sort((a,b)=>yayCount(b)-yayCount(a)||daily(a.id)-daily(b.id)).slice(0,10),real=top.length;
+ const seen=new Set(top.map(i=>groupOf(i.c).n));for(const i of mix())if(top.length<8&&!top.includes(i)&&!seen.has(groupOf(i.c).n))top.push(i);
+ return reelShelf('trend',"What's Trending",'The most yays from members.'+(real<3?' Daily picks fill the empty spots for now.':''),top,30,i=>yayCount(i)?'👍 '+plural(yayCount(i),'yay'):'Daily pick')}
 // Most discussed = most comments; the number of people talking breaks ties.
 function discussedTop(){const a=listed().filter(i=>i.talk>0).sort((x,y)=>y.talk-x.talk||(y.talkers||0)-(x.talkers||0)).slice(0,10);
- return[h2('Most Discussed'),txt(a.length?'The most comments from members.':'No comments yet. Open a product and start the conversation.','m'),
-  a.length?el('div',{className:'shelf'},a.map(i=>mini(i,'💬 '+plural(i.talk,'comment')))):null]}
+ return a.length?reelShelf('talk','Most Discussed','The most comments from members.',a,24,i=>'💬 '+plural(i.talk,'comment')):[h2('Most Discussed'),txt('No comments yet. Open a product and start the conversation.','m')]}
 /* Top-left logo: links to the website for everyone. */
 const logoLink=()=>el('a',{className:'logolink',href:'https://yayornayapp.com/',ariaLabel:'Go to yayornayapp.com'},el('img',{src:LOGO,alt:'Yay or Nay? logo'}));
+const ARROW='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg>';
+const backBar=run=>{const b=el('button',{type:'button',ariaLabel:'Back',onclick:run});b.innerHTML=ARROW;return el('div',{className:'backbar'},b,el('button',{type:'button',className:'tohome',ariaLabel:'Yay or Nay home page',onclick:()=>{armed='';recovery=null;V.from='';home()}},el('img',{src:LOGO,alt:''})))};
 const logoTitle=t=>el('div',{className:'logotitle'},logoLink(),el('h1',{textContent:t}));
 function topbar(){return el('div',{className:'topbar'},logoLink())}
 // What we will verify for each kind of product. Nothing is filled in until there is a real source.
@@ -433,9 +474,9 @@ function bizProfile(i){const rows=[['About',i.desc],['Address',[i.address,i.zip]
   txt('Ownership: not verified. Logo and photos appear only with the business’s permission.','m'),
   others.length?[txt('Other locations (reviewed separately):','m'),others.map(x=>btn(placeText(x),()=>open(x),'small'))]:null)}
 function homeView(add){
- if(V.c)add(btn('‹ Back',()=>go(V.id&&V.from==='review'?{tab:'review',from:'',id:null,c:null,s:null,m:null}:V.id?{id:null}:V.m?{m:null}:V.s?{s:null}:{c:null,group:groupOf(V.c).cats.length>1?groupOf(V.c).n:''})));
- if(!V.c&&V.all){add(btn('‹ Back',()=>go({all:false})),h2('All categories'),el('div',{className:'tiles'},groups2().map(tile)));return}
- if(!V.c&&V.group){const g=groups2().find(x=>x.n===V.group);if(g){add(btn('‹ Back',()=>go({group:''})),h2(g.i+'  '+g.n),el('div',{className:'grid'},g.cats.map(c=>btn(ICON[c]+'  '+c,()=>go({c})))));return}}
+ if(V.c)add(backBar(()=>go(V.id&&V.from?{tab:V.from,from:'',id:null,c:null,s:null,m:null,q:V.fromQ||''}:V.id?{id:null}:V.m?{m:null}:V.s?{s:null}:{c:null,group:groupOf(V.c).cats.length>1?groupOf(V.c).n:''})));
+ if(!V.c&&V.all){add(backBar(()=>go({all:false})),h2('All categories'),el('div',{className:'tiles'},groups2().map(tile)));return}
+ if(!V.c&&V.group){const g=groups2().find(x=>x.n===V.group);if(g){add(backBar(()=>go({group:''})),h2(g.i+'  '+g.n),el('div',{className:'grid'},g.cats.map(c=>btn(ICON[c]+'  '+c,()=>go({c})))));return}}
  if(!V.c){
   const top=el('div',null,[notice()&&txt(notice(),'m center')].filter(Boolean));
   const q=el('input',{placeholder:'Search products, listings & businesses',ariaLabel:'Search products, listings and businesses',className:'find',value:V.q,type:'search'}),out=el('div');
@@ -455,7 +496,7 @@ function homeView(add){
     const notes=[needPlace&&txt('Choose your location below, then results near you will show.','warn'),Q.best&&f.length&&!f.some(i=>rated(i).length>=5)?txt('Not enough reviews yet to say which is best. These are listings, not a ranking.','m'):null];
     const none=f.length||cars.length||subs.length?[wanted(V.q)]:BLOCKED.test(t)?[txt(NOPE,'warn')]:needPlace?[]:local?[txt('No businesses listed for that search and place yet. Yay or Nay does not make up listings.'),wanted(V.q)]:[txt('Nothing found for “'+V.q.trim()+'”.'),txt('If it fits a subcategory we already have, open that one and add it there.','m'),wanted(V.q),t.length>2&&addCategory()];
     out.append(...[chips,...notes,cars.length||subs.length?el('div',{className:'grid'},cars,subs):null,...list(f),...none,near].filter(Boolean))}
-   else out.append(...[h2("What's Trending"),trendingTop(),...discussedTop(),near,around(),h2('Discover by category'),el('div',{className:'tiles'},featured().map(tile)),btn('View all categories',()=>go({all:true}),'buy wfull'),...personal(),...collections()].flat().filter(Boolean)) };
+   else out.append(...[...trendingTop(),...discussedTop(),near,around(),h2('Discover by category'),el('div',{className:'tiles'},featured().map(tile)),btn('View all categories',()=>go({all:true}),'buy wfull'),...personal(),...collections()].flat().filter(Boolean)) };
   q.oninput=()=>{V.q=q.value;res()};q.onchange=()=>{const Q=parseQuery(q.value),p=Q.place?[Q.place.city,Q.place.state||Q.place.country].filter(Boolean).join(', '):Q.near?areaName():'';
    if(p&&Q.term&&!BLOCKED.test(Q.term)){const k=Q.term+' · '+p;(S.lsearch=S.lsearch||{})[k]=(S.lsearch[k]||0)+1;save()}};res();add(topbar(),q,out,top);return}
  if(!V.s){add(h2(ICON[V.c]+'  '+V.c),txt(V.c===CAR?'Pick a make':'Pick a subcategory','m'),el('div',{className:'grid'},CATS[V.c].map(s=>btn((allowed(V.c,s)?SUB[V.c+'|'+s]:'🔒')+'  '+s,()=>go({s})))),V.c!==CAR&&addSub());return}
@@ -511,7 +552,7 @@ function contribView(add){
  const find=()=>{V.own=q.value;const t=q.value.trim().toLowerCase();out.replaceChildren(...(t?S.items.filter(i=>visible(i)&&(i.name+' '+i.s).toLowerCase().includes(t)).slice(0,15).map(i=>el('div',{className:'card'},el('b',{textContent:i.name}),txt(i.c+' › '+i.s,'m'),ownBtn(i))):[]))};
  q.oninput=find;find();
  const mine=mineRows();
- add(btn('‹ Back',()=>go({tab:V.from==='review'?'review':'home',from:''})),h2('My contribution list'),txt('Add only things you have really owned, used or visited. Nothing here is required.','m'),q,out,
+ add(backBar(()=>go({tab:['review','me'].includes(V.from)?V.from:'home',from:''})),h2('My contribution list'),txt('Add only things you have really owned, used or visited. Nothing here is required.','m'),q,out,
   h2('On my list'),mine.length?mine:txt('Nothing yet. Think of your phone, vehicle, a fragrance, or a restaurant you have visited.','m'))}
 function wanted(term){const t=term.toLowerCase().replace(/\s+/g,' ').trim(),has=(S.requests||[]).includes(t);if(t.length<3)return null;
  return btn(has?'✓ Requested: '+t:'Can’t find it? Request “'+t+'”',async()=>{if(has)return;
@@ -694,7 +735,7 @@ const PRIVACY=()=>[['Updated','December 28, 2026. Written in plain language; not
 
 /* Back from an account screen: to the screen before it, or to the page you were on when you opened it. */
 const backTo=a=>{if(a==='terms'||a==='privacy')return V.back||null;if(a==='newpass'){recovery=null;return'signin'}if(a===V.entry||a==='welcome')return null;return{check:'signup',recover:'signin',resend:'signin'}[a]||'welcome'};
-function authView(add){const a=V.auth||'welcome',back=btn('‹ Back',()=>go({auth:backTo(a)}));
+function authView(add){const a=V.auth||'welcome',back=backBar(()=>go({auth:backTo(a)}));
  if(a==='terms'||a==='privacy'){add(back,h2(a==='terms'?'Terms of Service':'Privacy Policy'),(a==='terms'?TERMS:PRIVACY()).map(([t,x])=>el('div',null,el('b',{textContent:t}),txt(x))));return}
  const legal=el('p',{className:'center'},link('Terms of Service','terms'),' · ',link('Privacy Policy','privacy'));
  const note=!live()&&txt('Test version: accounts are not on a server yet, so no password is asked for or stored.','m center');
@@ -735,7 +776,7 @@ function prefsView(add){const p=S.prefs||{},cats=new Set(p.cats),shops=new Set(p
   budget=el('input',{placeholder:'e.g. 50',ariaLabel:'Shopping budget',inputMode:'decimal',value:p.budget||''}),
   g=places({country:S.country||'US',state:S.state,city:S.city},false);
  const done=keepIt=>{if(keepIt){S.prefs={cats:[...cats],shops:[...shops],brands:brands.value.trim(),budget:budget.value.replace(/[^0-9.]/g,'')};S.state=g.state;S.city=g.city.value.trim();S.country=g.state||S.city||g.country!=='US'?g.country:'';V.max=S.prefs.budget}if(S.user)S.user.onboarded=true;save();go({tab:V.tab==='prefs'?'settings':'home'})};
- add(V.tab==='prefs'&&btn('‹ Back',()=>go({tab:'settings'})),h2('Your preferences'),txt('All optional. You can change these later.','m'),btn(document.documentElement.dataset.theme==='light'?'Use dark mode':'Use light mode',()=>{S.theme=document.documentElement.dataset.theme==='light'?'dark':'light';save();setTheme();draw()},'wfull gap'),
+ add(V.tab==='prefs'&&backBar(()=>go({tab:'settings'})),h2('Your preferences'),txt('All optional. You can change these later.','m'),btn(document.documentElement.dataset.theme==='light'?'Use dark mode':'Use light mode',()=>{S.theme=document.documentElement.dataset.theme==='light'?'dark':'light';save();setTheme();draw()},'wfull gap'),
   h2('Favorite categories'),chips(Object.keys(CATS),cats,c=>ICON[c]+' '+c),h2('Brands you like'),brands,h2('Usual budget per item ($)'),budget,h2('Where you like to shop'),chips(Object.keys(RETAIL),shops),h2('Your area'),...g.all,
   btn('Save preferences',()=>done(true),'buy wfull'),btn('Skip for now',()=>done(false),'wfull gap'))}
 
@@ -744,9 +785,9 @@ function meView(add){const u=S.user,mine=S.items.filter(i=>i.reviews.some(r=>r.m
  const sec=(title,n,body)=>el('details',{className:'card'},el('summary',{textContent:title+(n==null?'':' ('+n+')')}),body);
  const items=(a,none)=>a.length?list(a):txt(none,'m');
  const reviewCount=S.items.reduce((t,i)=>t+i.reviews.filter(r=>r.mine).length,0);
- add(btn('‹ Back',()=>go({tab:'settings'})),h2('My Activity'),
+ add(backBar(()=>go({tab:'settings'})),h2('My Activity'),
   el('div',{className:'stats'},[['Reviews',reviewCount],['Votes',voted.length],['Saved',saved.length]].map(([l,n])=>el('div',{className:'card center'},el('b',{textContent:n}),txt(l,'m')))),
-  sec('My Contribution List',Object.keys(S.owned||{}).length,el('div',null,btn('Add things I own or visited',()=>go({tab:'contrib'}),'wfull gap'),mineRows())),
+  sec('My Contribution List',Object.keys(S.owned||{}).length,el('div',null,btn('Add things I own or visited',()=>go({tab:'contrib',from:'me'}),'wfull gap'),mineRows())),
   sec('My Reviews',mine.length,el('div',null,items(mine,'No reviews yet.'))),sec('My Votes',voted.length,el('div',null,items(voted,'No votes yet.'))),
   sec('Saved Products',saved.length,el('div',null,items(saved,'Nothing saved yet.'))),
   sec('Saved Comparisons',(S.comparisons||[]).length,el('div',null,(S.comparisons||[]).length?S.comparisons.map(c=>btn(byId(c).map(i=>i.name).join(' · '),()=>{V.cmp=[...c];go({tab:'review',side:'compare'})},'wfull gap')):txt('Save one from Review, then Compare.','m'))),
@@ -771,6 +812,7 @@ const PAGES={
  general:['General',()=>[pickRow('Appearance','',[['dark','Dark'],['light','Light'],['system','Match my phone']],S.theme||'dark',v=>{S.theme=v;save();setTheme();draw()}),
   pickRow('Text size','',[['','Normal'],['big','Large'],['bigger','Extra large']],opt('size')||'',v=>setOpt('size',v)),
   pickRow('When the app opens, start on','',[['home','Home'],['vote','Vote']],opt('start')||'home',v=>setOpt('start',v)),
+  onOff('Moving product rows','The rows on Home and Review that roll by themselves. You can always swipe them.','reels'),
   onOff('Logo screen at start','The logo you see for two seconds when the app opens.','splash')]],
  area:['Set Location',()=>[txt('Used for local businesses near you. Saved on this device.','m'),area(draw)]],
  safety:['Safety',()=>{const ids=Object.entries(S.blocked||{});return[onOff('Show comments','Turn off to hide the comment section on every product.','comments'),
@@ -817,7 +859,7 @@ function accountForms(){const u=S.user;
  const resetBtn=btn('Forgot it? Email me a reset link',async()=>{resetBtn.disabled=true;try{await api('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:u.email});resetBtn.textContent='Sent to '+u.email}catch(e){resetBtn.disabled=false;resetBtn.textContent='Not sent: '+e.message}},'wfull gap');
  return{nameForm:el('div',{className:'card'},el('b',{textContent:'Name and nickname'}),nameForm),mailForm,passForm,resetBtn}}
 function settingsView(add){const inn=member(),p=PAGES[V.sub];
- if(p&&(inn||!p[2])){const note=V.note;V.note='';return add(btn('‹ Back',()=>{armed='';go({tab:'settings',sub:''})}),logoTitle(p[0]),note&&el('p',{className:'card center',role:'status',textContent:note}),p[1]())}
+ if(p&&(inn||!p[2])){const note=V.note;V.note='';return add(backBar(()=>{armed='';go({tab:'settings',sub:''})}),el('h1',{className:'pagetitle',textContent:p[0]}),note&&el('p',{className:'card center',role:'status',textContent:note}),p[1]())}
  const u=S.user;armed='';
  add(logoTitle('Account Settings'),V.note&&txt(V.note,'center'),
   inn?setGroup(setRow('person',u.username,'Picture, bio, color, name and nickname',page('profile')),setRow('list','My activity','Reviews, votes, saved items and history',()=>go({tab:'me'})),setRow('star','Membership','Planned, not on sale yet',page('plan')))
@@ -854,7 +896,7 @@ document.head.append(el('style',{textContent:`
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.chips button{white-space:nowrap}`}));
 const myv=i=>S.rank[i.id]||0;
 const emo=i=>SUB[i.c+'|'+i.s]||groupOf(i.c).i;
-const YN={reveal:{},feed:'Daily',cat:'',skip:{}};
+const YN={reveal:{},skip:{}};
 function cast(i,n,stay){if(!member())return join();const v=myv(i)===n&&stay?0:n;const old=myv(i);if(v){S.rank[i.id]=v;const d=dayKey(),k=S.streak||{n:0,d:''};if(k.d!==d){const y=new Date(Date.now()-864e5).toLocaleDateString('en-CA');S.streak={n:k.d===y?k.n+1:1,d}}S.voted=(S.voted||[]).filter(x=>x!==i.id).concat(i.id)}else{delete S.rank[i.id];S.voted=(S.voted||[]).filter(x=>x!==i.id)}save();if(live())castSend(i,v,old)}
 vote=(i,n)=>{cast(i,n,true);draw()};
 const castSend=async(i,v,old)=>{try{const id=await serverId(i);await api('/rest/v1/rpc/set_vote',{item:id,v},'POST',session.access);await sync(i.c,i.s,true);draw()}
@@ -894,31 +936,39 @@ function rateBox(i){const v=myv(i),st=myStars(i),done=i.reviews.some(r=>r.mine&&
   v&&st&&!done?btn('Add a written review (optional)',()=>[...app.querySelectorAll('h2')].find(x=>x.textContent==='Write a review')?.scrollIntoView(),'wfull gap'):null,
   st&&!done?btn('Remove my stars',()=>rateIt(i,0),'textlink'):null)}
 const pool=()=>S.items.filter(i=>visible(i)&&!restricted(i.c,i.s));
-function feedList(){const all=pool(),byDay=a=>a.slice().sort((x,y)=>hash(dayKey()+x.id)-hash(dayKey()+y.id));
- if(YN.feed==='Local')return byDay(all.filter(isLoc));
- if(YN.feed==='Category')return byDay(all.filter(i=>i.c===YN.cat));
- if(YN.feed==='For you'){const c=new Set([...((S.prefs||{}).cats||[]),...(S.voted||[]).map(id=>(S.items.find(x=>x.id===id)||{}).c)]);return byDay(all.filter(i=>c.has(i.c)))}
- if(YN.feed==='Daily'){const seen=new Set(),out=[];for(const i of byDay(all.filter(i=>!isLoc(i))))if(!seen.has(i.c)){seen.add(i.c);out.push(i);if(out.length===10)break}return out}
- return byDay(all)}
+/* One endless deck, reshuffled every day. It walks through the categories so two similar things rarely follow each other. */
+let deckMemo={};
+function feedList(){const all=pool().filter(i=>!isLoc(i)),key=dayKey()+all.length;if(deckMemo.key===key)return deckMemo.list;
+ const by={};for(const i of all)(by[i.c]=by[i.c]||[]).push(i);const lanes=Object.values(by);lanes.forEach(a=>a.sort((x,y)=>hash(dayKey()+x.id)-hash(dayKey()+y.id)));
+ const list=[];for(let k=0;lanes.some(a=>a[k]);k++)list.push(...lanes.filter(a=>a[k]).map(a=>a[k]).sort((x,y)=>hash(k+dayKey()+x.c)-hash(k+dayKey()+y.c)));
+ deckMemo={key,list};return list}
+/* the store link used after a skip: same tap counting and same paid-link label as on the product page */
+function buyLink(i){if(i.c===CAR||isLoc(i)||restricted(i.c,i.s))return null;const store=AFFILIATE.Amazon?'Amazon':((S.prefs||{}).shops||[]).find(x=>RETAIL[x])||'Amazon',url=RETAIL[store]+encodeURIComponent(i.name),paid=!!AFFILIATE[store];
+ const a=el('a',{className:'link',target:'_blank',rel:(paid?'sponsored ':'')+'noopener noreferrer',textContent:'Find it on '+store+' ↗'+(paid?' (paid link)':''),href:url});a.onclick=()=>{const code=tapCode();a.href=shopLink(store,url,code);clicked(i,store,code)};
+ return[a,txt(paid?'As an Amazon Associate, Yay or Nay earns from qualifying purchases. It never changes votes, scores or order.':'Not an affiliate link. Yay or Nay earns nothing from it today.','m')]}
+function tryCard(i){return el('div',{className:'card try center'},el('b',{textContent:'Haven’t tried '+i.name+'?'}),txt('Might you want to buy it? Then you can try it and come back to review it.','m'),buyLink(i),
+ el('div',{className:'row',style:'justify-content:center'},btn(S.saved[i.id]?'★ Saved for later':'☆ Save for later',()=>{if(!member())return join();S.saved[i.id]=!S.saved[i.id];save();draw()},S.saved[i.id]?'on':''),btn('No thanks',()=>{YN.tried='';draw()})))}
+const face1=(i,cls)=>{const g=groupOf(i.c),photo=el('div',{className:'photo',textContent:emo(i)});photo.style.setProperty('--tc',g.col);return el('div',{className:'deck '+cls},photo,el('h2',{textContent:i.name}),txt(g.n+' · '+i.s,'m'),starText(i)&&el('p',{className:'starline',textContent:starText(i)}))};
 function voteView(add){
- add(logoTitle('Yay or Nay?'),txt('Good buy or goodbye? Swipe right for Yay, left for Nay.','m'));
- add(el('div',{className:'chips'},['Daily','For you','Category','Everything'].map(f=>btn(f,()=>{YN.feed=f;draw()},YN.feed===f?'on':''))));
- if(YN.feed==='Category'){const cats=[...new Set(pool().map(i=>i.c))].sort();if(!cats.includes(YN.cat))YN.cat=cats[0];
-  const sel=el('select',{ariaLabel:'Category',onchange:()=>{YN.cat=sel.value;draw()}},cats.map(c=>el('option',{value:c,textContent:c,selected:c===YN.cat})));add(sel)}
- const list=feedList(),left=list.filter(i=>!myv(i)&&!YN.skip[i.id]);
- const last=S.items.find(x=>x.id===YN.last);
- if(!left.length)add(el('div',{className:'card'},el('b',{textContent:list.length?'You’re all caught up.':'Nothing here yet.'}),txt(YN.feed==='For you'?'Vote on a few things or pick categories in Settings.':'Try another feed.','m')));
- else{const i=left[0],g=groupOf(i.c),photo=el('div',{className:'photo',textContent:emo(i)});photo.style.setProperty('--tc',g.col);
-  const card=el('div',{className:'deck'},photo,el('h2',{textContent:i.name}),txt(g.n+' · '+i.s,'m'),starText(i)&&el('p',{className:'starline',textContent:starText(i)}),txt('Product Intelligence Score: not scored yet','m'));
-  const go1=n=>{YN.last=i.id;draw()};
-  let x0=null;card.onpointerdown=e=>{x0=e.clientX;card.setPointerCapture(e.pointerId)};
-  card.onpointermove=e=>{if(x0==null)return;const d=e.clientX-x0;card.style.transform='translateX('+d+'px) rotate('+d/25+'deg)'};
-  card.onpointerup=e=>{if(x0==null)return;const d=e.clientX-x0;x0=null;card.style.transform='';if(Math.abs(d)>80){cast(i,d>0?1:-1);go1()}};
-  card.onpointercancel=()=>{x0=null;card.style.transform=''};
-  add(card,ynButtons(i,go1),el('div',{className:'row'},btn('Skip',()=>{YN.skip[i.id]=1;draw()}),btn('Details',()=>open(i))))}
+ add(logoTitle('Yay or Nay?'),txt('Swipe right for Yay, left for Nay. Fresh products every day.','m'));
+ const list=feedList(),open1=()=>list.filter(i=>!myv(i)&&!YN.skip[i.id]);let left=open1();if(!left.length&&Object.keys(YN.skip).length){YN.skip={};left=open1()}
+ const last=S.items.find(x=>x.id===YN.last),tried=S.items.find(x=>x.id===YN.tried);
+ if(!left.length)add(el('div',{className:'card center'},el('b',{textContent:'You’ve voted on everything!'}),txt('New products show up here as members add them.','m')));
+ else{const i=left[0],card=face1(i,'top'+(YN.shown!==i.id&&YN.shown?' fresh':'')),yes=el('span',{className:'stamp y',textContent:'YAY',ariaHidden:'true'}),no=el('span',{className:'stamp n',textContent:'NAY',ariaHidden:'true'});YN.shown=i.id;card.append(yes,no);
+  const done=n=>{YN.hold=YN.late=false;if(n){YN.last=i.id;YN.tried='';cast(i,n)}else{YN.skip[i.id]=1;YN.tried=i.id;YN.last=null;say('Skipped '+i.name)}draw()};
+  const leave=n=>{if(YN.leaving)return;if(n&&!member()){YN.hold=false;return join()}YN.leaving=YN.hold=true;if(n)(n>0?yes:no).style.opacity=1;
+   card.style.transform=n?'translateX('+n*130+'%) rotate('+n*24+'deg)':'translateY(-60px) scale(.9)';card.style.opacity=0;setTimeout(()=>{YN.leaving=false;if(V.tab!=='vote'||V.auth){YN.hold=false;return}done(n)},calm.matches?0:230)};
+  let x0=null,px,pt,sp=0;card.onpointerdown=e=>{if(YN.leaving)return;x0=px=e.clientX;pt=e.timeStamp;sp=0;YN.hold=true;card.style.transition='none';try{card.setPointerCapture(e.pointerId)}catch(z){}};
+  card.onpointermove=e=>{if(x0==null)return;const d=e.clientX-x0;sp=(e.clientX-px)/Math.max(1,e.timeStamp-pt);px=e.clientX;pt=e.timeStamp;card.style.transform='translateX('+d+'px) rotate('+d/18+'deg)';yes.style.opacity=Math.max(0,Math.min(1,d/90));no.style.opacity=Math.max(0,Math.min(1,-d/90))};
+  const drop=(e,cancel)=>{if(x0==null)return;const d=e.clientX-x0;x0=null;card.style.transition='';if(!cancel&&(Math.abs(d)>90||(Math.abs(d)>50&&Math.abs(sp)>.6)))return leave(d>0?1:-1);
+   card.style.transform='';yes.style.opacity=no.style.opacity=0;YN.hold=false;if(YN.late){YN.late=false;draw()}};
+  card.onpointerup=e=>drop(e);card.onpointercancel=e=>drop(e,true);
+  add(el('div',{className:'stack'},left[1]&&Object.assign(face1(left[1],'under'),{ariaHidden:'true'}),card),el('div',{className:'yn'},btn('👎 NAY',()=>leave(-1),'nay'),btn('👍 YAY',()=>leave(1),'yay')),
+   el('div',{className:'row skip'},Object.assign(btn('Skip, haven’t tried it',()=>leave(0)),{style:'flex:1'}),btn('Details',()=>open(i))));
+  if(tried&&!myv(tried))add(tryCard(tried))}
  if(last&&myv(last))add(el('div',{className:'card'},el('b',{textContent:'You voted '+(myv(last)===1?'Yay':'Nay')+' on '+last.name}),live()&&last.sid&&tally(last).t>0&&txt(tally(last).p+'% Yay from '+tally(last).t+' vote'+(tally(last).t===1?'':'s'),'m'),el('div',{className:'center'},txt('How many stars?','m'),starPick(myStars(last),n=>rateIt(last,n),'Your stars for '+last.name)),el('div',{className:'row'},btn('Undo',()=>{YN.last=null;unvote(last)}),btn('Share card',()=>shareItem(last)))));
  const k=S.streak;if(k&&k.n>1&&Date.now()-new Date(k.d+'T00:00')<1728e5)add(txt('🔥 '+k.n+'-day voting streak','m center'));
- if(V.note)add(txt(V.note,'warn'));add(txt(live()?'Early test: votes are counted on our server. Community polls are not built yet.':'Test version: votes are saved on this device only. Most loved, most debated and community polls switch on with the online server.','m'))}
+ if(V.note)add(txt(V.note,'warn'));add(live()?null:txt('Test version: votes are saved on this device only.','m'))}
 /* share card drawn on the phone */
 shareItem=async i=>{const c=el('canvas',{width:1080,height:1350}),x=c.getContext('2d'),logo=new Image();logo.src=LOGO;await logo.decode();
  const t=(s,y,f,col)=>{x.fillStyle=col||'#fff';let z=f;do{x.font='bold '+z+'px -apple-system,system-ui,sans-serif';z-=2}while(x.measureText(s).width>980&&z>24);x.textAlign='center';x.fillText(s,540,y)};
@@ -974,9 +1024,9 @@ const shown=(l,n=10)=>l.slice(0,n);
 collections=()=>{const vis=seen2(),out=[],by=(l,f)=>l.sort((a,b)=>f(b)-f(a)),prods=vis.filter(i=>!isLoc(i));
  const cats=new Set([...((S.prefs||{}).cats||[]),...byId([...Object.keys(S.rank),...(S.recent||[])]).map(i=>i.c)]);
  const you=shown(prods.filter(i=>cats.has(i.c)&&!myv(i)).sort((a,b)=>daily('y'+a.id)-daily('y'+b.id)));
- if(you.length)out.push(...shelf('For You','From categories you picked, viewed or voted on.',you));
+ if(you.length)out.push(...reelShelf('you','For You','From categories you picked, viewed or voted on.',you,27));
  else out.push(h2('For You'),txt('Open or vote on a few products and picks will show up here.','m'));
- out.push(...shelf('Discover Something New','A new mix every day. Not a ranking.',mix()));
+ out.push(...reelShelf('new','Discover Something New','A new mix every day. Not a ranking.',mix(),33));
  out.push(...shelf('Recently Added','',vis.filter(i=>/^u\d/.test(i.id)).slice(-10).reverse()));
  const rec=i=>rated(i).filter(r=>r.worth).length;
  return out};
@@ -1023,7 +1073,7 @@ compareView=add=>{const a=byId(V.cmp);a.forEach(i=>sync(i.c,i.s));add(slots(a));
   btn('Save comparison',()=>{if(!member())return join();const k=[...V.cmp].sort().join();S.comparisons=S.comparisons||[];if(!S.comparisons.some(c=>[...c].sort().join()===k))S.comparisons.push([...V.cmp]);save();V.note='Saved. It is listed below and in My Activity.';draw()},'buy'),V.note&&txt(V.note),
   btn('Clear comparison',()=>{V.cmp=[];draw()}),savedCmp())};
 /* Review tab: Reviews on the left, Compare on the right. Favorites use the review_likes table, which only the member can read. */
-const RV={list:'todo',at:0,who:null,busy:false,err:'',fav:new Set(),favs:[],mine:[],latest:[]};
+const RV={list:'latest',at:0,who:null,busy:false,err:'',fav:new Set(),favs:[],mine:[],latest:[]};
 function place(r){const x={c:r.category,s:r.subcategory,name:r.name,city:r.city||'',state:r.state||'',country:r.country||''},k=keyOf(x);let i=S.items.find(y=>keyOf(y)===k);
  if(!i){i=Object.assign({id:'s'+r.id,price:'',who:r.who||'',reviews:[]},x);S.items.push(i)}i.sid=r.id;return i}
 async function loadReviews(force){if(!live())return;const who=session?session.id:'';if(RV.who!==who)Object.assign(RV,{who,at:0,fav:new Set(),favs:[],mine:[]});
@@ -1049,27 +1099,24 @@ const revCard=({r,i})=>el('div',{className:'card rev'},el('button',{className:'o
  el('div',{className:'row'},favBtn(r),btn(r.mine?'Open my review':'See product',()=>open(i),'small')));
 const okRev=a=>a.filter(({r,i})=>visible(i)&&!S.hidden[r.id]&&!(r.uid&&blocked(r.uid)));
 const line=(i,label,run,cls)=>el('div',{className:'card todo'},el('span',{className:'emo',textContent:emo(i),ariaHidden:'true'}),el('button',{className:'open',type:'button',onclick:()=>open(i)},el('b',{textContent:i.name}),el('div',{className:'m',textContent:i.s+(isLoc(i)?' · '+placeText(i):'')}),starText(i)&&el('div',{className:'starline',textContent:starText(i)})),Object.assign(btn(label,run,cls),{ariaLabel:label+': '+i.name}));
-function writeReview(i){V.rq='';open(i);const h=[...app.querySelectorAll('h2')].find(x=>x.textContent==='Write a review')||[...app.querySelectorAll('.card')].find(x=>/Create a free account/.test(x.textContent));if(h)h.scrollIntoView()}
+function writeReview(i){open(i);const h=[...app.querySelectorAll('h2')].find(x=>x.textContent==='Write a review')||[...app.querySelectorAll('.card')].find(x=>/Create a free account/.test(x.textContent));if(h)h.scrollIntoView()}
 /* search box that lists products under it; run() decides what a tap does */
 function finder(hint,key,label,run,cls){const box=el('input',{type:'search',className:'find',placeholder:hint,ariaLabel:hint,value:V[key]||'',maxLength:60}),out=el('div');
  const show=()=>{V[key]=box.value;const t=words(box.value.toLowerCase().trim());out.replaceChildren(...(t.length?(a=>a.length?a.map(i=>line(i,label(i),()=>run(i),cls)):[txt('No match yet. Try fewer words.','m'),member()&&wanted(box.value)].filter(Boolean))(S.items.filter(i=>visible(i)&&t.every(w=>(i.name+' '+i.s+' '+i.c+' '+(i.city||'')).toLowerCase().includes(w))).slice(0,8)):[]))};
  box.oninput=show;show();return el('div',null,box,out)}
-function todoLists(){const done=new Set(RV.mine.map(x=>x.i.id)),used=new Set(),out=[];
- const take=(title,a,n)=>{const l=a.filter(i=>!done.has(i.id)&&!reviewed(i)&&!used.has(i.id)).slice(0,n);l.forEach(i=>used.add(i.id));if(l.length)out.push(h2(title),...l.map(i=>line(i,'Review',()=>writeReview(i),'buy')))};
- if(member()){take('On your list',byId(Object.keys(S.owned||{})),6);take('You voted on these',byId([...(S.voted||[]),...Object.keys(S.rank)].reverse()),6);take('You saved these',S.items.filter(i=>S.saved[i.id]&&visible(i)),6)}
- take('You looked at these',byId(S.recent||[]),4);
- take('Be the first to review',listed().filter(i=>!nrev(i)&&!i.rc).sort((a,b)=>daily('r'+a.id)-daily('r'+b.id)),6);
- return out}
-const NONE={favs:'No favorites yet. Tap ♡ Favorite on any review you like and it will be kept here.',mine:'You have not written a review yet. Pick something you own under “To review”.',latest:'No reviews yet. Yours could be the first.'};
-function reviewsSide(add){loadReviews();const n=k=>{const c=okRev(RV[k]).length;return c?' ('+c+')':''};
- add(finder('What do you want to review?','rq',i=>reviewed(i)||RV.mine.some(x=>x.i===i)?'Reviewed ✓':'Review',writeReview,'buy'),
-  el('div',{className:'pick4'},[['todo','✎ To review'],['favs','♥ Favorites'+n('favs')],['mine','★ My reviews'+n('mine')],['latest','🕘 Latest reviews']].map(([k,l])=>btn(l,()=>{RV.list=k;draw()},RV.list===k?'on':''))));
+/* most voted on first (yays plus nays); daily picks fill in until there are enough */
+function hotToReview(){const done=new Set(RV.mine.map(x=>x.i.id)),ok=i=>!done.has(i.id)&&!reviewed(i),top=listed().filter(i=>ok(i)&&tally(i).t).sort((a,b)=>tally(b).t-tally(a).t||daily(a.id)-daily(b.id)).slice(0,12),real=top.length;
+ for(const i of mix())if(top.length<8&&ok(i)&&!top.includes(i))top.push(i);
+ return[reelHead('Trending products to review'),txt('The most yays and nays from members.'+(real<3?' Daily picks fill the empty spots for now.':'')+' Tap one to review it.','m'),
+  reel('hot',28,()=>top.map(i=>{const t=tally(i),b=mini(i,t.t?'👍 '+t.y+'  👎 '+t.n:'Daily pick');b.onclick=()=>writeReview(i);return b}))]}
+const NONE={favs:'None yet. Tap ♡ Favorite on any review you like and it will be kept here.',mine:'You have not written a review yet. Tap a product above to write your first.',latest:'No reviews yet. Yours could be the first.'};
+function reviewsSide(add){loadReviews();const n=okRev(RV.mine).length;
+ add(hotToReview(),el('div',{className:'pick4'},[['mine','★ My Reviews'+(n?' ('+n+')':'')],['latest','🕘 Latest Reviews']].map(([k,l])=>btn(l,()=>{RV.list=k;draw()},RV.list===k?'on':''))));
  if(V.note)add(txt(V.note,'warn'));
- if(RV.list==='todo')return add(txt('Review only things you have really owned, used or visited.','m'),member()&&btn('Add things I own or visited',()=>go({tab:'contrib',from:'review'}),'wfull'),todoLists());
- if(RV.list!=='latest'&&!member())return add(joinCard(RV.list==='favs'?'keep your favorite reviews':'write and keep your reviews'));
+ if(RV.list==='mine'&&!member())return add(joinCard('write and keep your reviews'));
  if(RV.err)return add(txt(RV.err,'warn'),btn('Try again',()=>{loadReviews(true);draw()}));
- const a=okRev(RV[RV.list]);if(RV.list==='favs'&&a.length)add(txt('Only you can see this list.','m'));
- add(a.length?a.map(revCard):txt(RV.busy?'Loading…':NONE[RV.list],'m center'))}
+ const show=k=>{const a=okRev(RV[k]);return a.length?a.map(revCard):txt(RV.busy?'Loading…':NONE[k],'m center')};
+ add(show(RV.list));if(RV.list==='mine')add(h2('♥ Favorite reviews'),txt('Reviews from other people that you kept. Only you can see this list.','m'),show('favs'))}
 const slots=a=>el('div',null,el('div',{className:'slots'},[0,1,2].map(k=>a[k]?Object.assign(el('button',{type:'button',onclick:()=>toggleCmp(a[k].id)},el('i',{textContent:emo(a[k])}),el('b',{textContent:a[k].name}),el('span',{className:'m',textContent:'✕ Remove'})),{ariaLabel:'Remove '+a[k].name}):Object.assign(el('button',{type:'button',className:'empty',onclick:()=>app.querySelector('.find')?.focus()},el('i',{textContent:'+'}),el('span',{textContent:k<2?'Add':'Add (optional)'})),{ariaLabel:'Add product '+(k+1)}))),
  a.length<3&&finder('Find a product to compare','cq',i=>V.cmp.includes(i.id)?'✓ Added':'+ Add',i=>{V.cq='';toggleCmp(i.id)}));
 const setCmp=ids=>{V.cmp=[...ids];V.note='';draw();scrollTo(0,0)};
@@ -1084,8 +1131,8 @@ function cmpMore(a){const rec=byId(S.recent||[]).filter(i=>!V.cmp.includes(i.id)
 function reviewView(add){const cmp=V.side==='compare',side=x=>()=>go({side:x});
  add(logoTitle(cmp?'Compare':'Review'),el('div',{className:'seg',role:'group',ariaLabel:'Reviews or Compare'},btn('★ Reviews',side('reviews'),cmp?'':'on'),btn('⇄ Compare'+(V.cmp.length?' ('+V.cmp.length+')':''),side('compare'),cmp?'on':'')));
  (cmp?compareView:reviewsSide)(add)}
-const pillDraw=draw;
-draw=()=>{pillDraw();if(V.cmp.length&&!nav.hidden&&V.tab!=='settings'&&!(V.tab==='review'&&V.side==='compare'))app.append(btn(V.cmp.length<2?'⇄ 1 picked. Add one more to compare':'⇄ Compare '+V.cmp.length+' picked',()=>go({tab:'review',side:'compare'}),'buy pill'))};
+const pillDraw=draw;let lastPage=null;
+draw=()=>{if(YN.hold&&V.tab==='vote'&&!V.auth&&lastPage&&lastPage.startsWith('vote|')){YN.late=true;return}YN.hold=false;const pg=[V.tab,V.sub,V.auth,V.c,V.s,V.m,V.id,V.group,V.all,V.side].join('|');pillDraw();if(pg!==lastPage&&lastPage!==null&&!calm.matches){app.classList.remove('enter');void app.offsetWidth;app.classList.add('enter')}lastPage=pg;if(V.cmp.length&&!nav.hidden&&V.tab!=='settings'&&!(V.tab==='review'&&V.side==='compare'))app.append(btn(V.cmp.length<2?'⇄ 1 picked. Add one more to compare':'⇄ Compare '+V.cmp.length+' picked',()=>go({tab:'review',side:'compare'}),'buy pill'))};
 const pulseDraw=draw;
 draw=()=>{pulseDraw();if(V.tab==='home'&&!V.c&&!V.q)loadPulse()};
 
