@@ -251,7 +251,7 @@ langWatch.observe(document.documentElement,{subtree:true,childList:true,characte
 {const D=Date.prototype;for(const k of['toLocaleDateString','toLocaleString','toLocaleTimeString']){const o=D[k];D[k]=function(l,x){return o.call(this,l||(LANG==='en'?undefined:LANG),x)}}}
 async function setLang(c){if(c!=='en'){const r=await fetch('lang/'+c+'.json?v='+LANGV);if(!r.ok)throw new Error('That language could not load. Check your connection and try again.');const d=await r.json();LANG=c;useWords(d)}else WORDS=null;
  LANG=c;try{localStorage.setItem(LKEY,c)}catch(e){}const h=document.documentElement;h.lang=c;h.dir=RTL.includes(c)?'rtl':'ltr';h.classList.remove('langwait');putAll(document.body)}
-const LANGV=1;
+const LANGV=2;
 if(LANG!=='en'){document.documentElement.classList.add('langwait');const c=LANG;setLang(c).catch(()=>{document.documentElement.classList.remove('langwait')})}
 /* the picker: every language in its own words, with the English name beside it */
 function langPick(){const e=el('select',{ariaLabel:'Language'},LANGS.map(([c,n,en])=>el('option',{value:c,textContent:c==='en'?n:n+' ('+en+')'})));e.setAttribute('translate','no');e.value=LANG;const err=txt('','warn');err.setAttribute('role','status');
@@ -644,7 +644,7 @@ function itemView(add){
 let compareView;
 const BACKEND=Object.assign({url:'',key:''},window.WORTHIT_BACKEND);
 const live=()=>!!(BACKEND.url&&BACKEND.key),SKEY='yaynay-session';
-let session=null,recovery=null;
+let session=null,recovery=null,mailed=null;
 try{session=JSON.parse(localStorage.getItem(SKEY))}catch(e){}
 const keep=s=>{session=s;try{s?localStorage.setItem(SKEY,JSON.stringify(s)):localStorage.removeItem(SKEY)}catch(e){}};
 /* Person check (Cloudflare Turnstile). Off until BACKEND.captcha holds the public site key. The server enforces it once it is on in Supabase. */
@@ -682,8 +682,12 @@ function adopt(d){const u=d.user,m=u.user_metadata||{};V.adult=false;
  if(S.owner&&S.owner!==u.id)S=Object.assign(S,blank(),{user:null});
  S.owner=u.id;S.out=false;S.guest=false;
  S.user=Object.assign({onboarded:false},S.user,{email:u.email,username:m.username||u.email.split('@')[0],first:m.first_name||'',last:m.last_name||'',joined:new Date(u.created_at||Date.now()).toLocaleDateString(),verified:true});save();setTimeout(()=>{countVisit();loadAbout();loadExtras()})}
+const useMailed=async()=>{try{const d=await call('/auth/v1/verify',mailed);mailed=null;return d}catch(e){throw new Error(e.status===403||e.status===401?'That link expired or was already used. Go back and ask for a new one.':e.message)}};
+addEventListener('hashchange',()=>{if(live()&&/token_hash=/.test(location.hash))resume()});
 async function resume(){
  const h=new URLSearchParams(location.hash.slice(1));
+ // Links in our emails open on our own site. Nothing is used up until the person taps a button, so mail scanners cannot spend the link.
+ if(h.get('token_hash')){mailed={type:h.get('type')||'email',token_hash:h.get('token_hash')};history.replaceState(null,'',location.pathname);V.auth=mailed.type==='recovery'?'newpass':'confirm';return draw()}
  if(h.get('type')==='recovery'&&h.get('access_token')){recovery=h.get('access_token');history.replaceState(null,'',location.pathname);V.auth='newpass';return draw()}
  if(h.get('error_code')||h.get('error')){history.replaceState(null,'',location.pathname);V.auth='resend';V.why='That email link expired or was already used. If you already verified, just sign in. Otherwise get a new link here.';return draw()}
  if(h.get('access_token')&&h.get('refresh_token')){const at=h.get('access_token'),rt=h.get('refresh_token');history.replaceState(null,'',location.pathname);
@@ -813,7 +817,7 @@ const PRIVACY=()=>[['Updated','December 28, 2026. Written in plain language; not
 ['Contact','yayornayapp.hq@gmail.com']];
 
 /* Back from an account screen: to the screen before it, or to the page you were on when you opened it. */
-const backTo=a=>{if(a==='terms'||a==='privacy')return V.back||null;if(a==='newpass'){recovery=null;return'signin'}if(a===V.entry||a==='welcome')return null;return{check:'signup',recover:'signin',resend:'signin'}[a]||'welcome'};
+const backTo=a=>{if(a==='terms'||a==='privacy')return V.back||null;if(a==='newpass'||a==='confirm'){recovery=mailed=null;return signedIn()?null:'signin'}if(a===V.entry||a==='welcome')return null;return{check:'signup',recover:'signin',resend:'signin'}[a]||'welcome'};
 function authView(add){const a=V.auth||'welcome',back=backBar(()=>go({auth:backTo(a)}));
  if(a==='terms'||a==='privacy'){add(back,h2(a==='terms'?'Terms of Service':'Privacy Policy'),LANG!=='en'&&txt('This translation is here to help. If it differs from the English version, the English version applies.','warn'),(a==='terms'?TERMS:PRIVACY()).map(([t,x])=>el('div',null,el('b',{textContent:t}),txt(x))));return}
  const legal=el('p',{className:'center'},link('Terms of Service','terms'),' · ',link('Privacy Policy','privacy'));
@@ -844,8 +848,10 @@ function authView(add){const a=V.auth||'welcome',back=backBar(()=>go({auth:backT
    adopt(await api('/auth/v1/token?grant_type=password',{email:mail.value.trim(),password:pw.value}));go({auth:null,tab:'home'})}),el('p',{className:'center'},link('Forgot password?','recover'),' · ',link('Resend verification email','resend')),legal)}
  if(a==='recover'){const mail=field2('Email','email','email');return add(back,head('Reset password'),form([mail],'Send reset link',async()=>{if(!okMail(mail.value.trim()))return'Enter a valid email address.';
    await api('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:mail.value.trim()});return'If that email has an account, a reset link is on its way.'}))}
+ if(a==='confirm')return add(back,head('Confirm your email'),txt('Tap the button to finish.','center'),form([],'Confirm my email',async()=>{const d=await useMailed();if(!d.access_token)return'Almost done. Open the link we sent to your other email too.';adopt(d);go({auth:null,tab:'home'})}));
  if(a==='newpass'){const p1=field2('New password (10 or more characters)','password','new-password'),p2=field2('Confirm password','password','new-password');
   return add(back,head('Choose a new password'),form([p1,p2],'Save password',async()=>{if(p1.value.length<10)return'Password needs at least 10 characters.';if(p1.value!==p2.value)return'Passwords do not match.';
+   if(mailed)recovery=(await useMailed()).access_token;
    await api('/auth/v1/user',{password:p1.value},'PUT',recovery);recovery=null;go({auth:'signin'})}))}}
 
 const RETAIL={Amazon:'https://www.amazon.com/s?k=',Walmart:'https://www.walmart.com/search?q=',Target:'https://www.target.com/s?searchTerm=','Best Buy':'https://www.bestbuy.com/site/searchpage.jsp?st='};
@@ -962,7 +968,7 @@ const PERSON='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke
 function draw(){if(V.link)setTimeout(openLink);app.replaceChildren();const add=(...x)=>app.append(...x.flat(3).filter(x=>x!=null&&x!==false&&x!==''));
  const legal=V.auth==='terms'||V.auth==='privacy',inn=signedIn(),guest=!inn;
  if(V.auth&&!V.wasAuth)V.entry=V.auth;V.wasAuth=V.auth;
- const gate=legal||V.auth==='newpass'||(!inn&&(!guest||!!V.auth));
+ const gate=legal||V.auth==='newpass'||V.auth==='confirm'||(!inn&&(!guest||!!V.auth));
  nav.hidden=gate;
  if(gate)return authView(add);
  if(guest&&V.tab==='prefs')V.tab='settings';
