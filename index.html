@@ -8,7 +8,7 @@ h1{margin:10px 0 0;font-size:26px}h2{font-size:20px;margin:18px 0 8px}p{margin:6
 button,select,input,textarea{font:inherit;color:var(--t);background:var(--c);border:1px solid var(--l);border-radius:10px;padding:10px 13px}
 button{cursor:pointer}button.on,.buy{background:var(--o);color:#0B0B0B;border-color:var(--o);font-weight:700}
 select,input,textarea{width:100%;margin:5px 0;font-size:16px}:focus-visible{outline:2px solid var(--g);outline-offset:2px}
-.find{font-size:16px}@media(max-width:400px){.find{padding-left:10px;padding-right:4px}.find::placeholder{font-size:15px}}.check{display:flex;gap:10px;align-items:flex-start;margin:10px 0}.check input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--o)}.wfull{width:100%}nav[hidden]{display:none}.avatar{width:64px;height:64px;border-radius:50%;flex:none;object-fit:cover;background:var(--o);color:#0B0B0B;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:26px}.gap{margin-top:8px}.textlink{background:none;border:0;padding:8px 4px;color:var(--o);text-decoration:underline}.stats{display:flex;gap:8px}.stats .card{margin:0;padding:8px}.stats b{font-size:20px}summary{cursor:pointer;font-weight:700}nav button svg{vertical-align:-3px;margin-right:4px}button:disabled{opacity:.5}.need{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--l)}.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.tight{gap:6px}.tight button{flex:1;padding:10px 4px}
+.find{font-size:16px}@media(max-width:400px){.find{padding-left:10px;padding-right:4px}.find::placeholder{font-size:15px}}.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:10px 0 0;background:#fff;color:#1f1f1f;border:1px solid #747775;font-weight:500}.check{display:flex;gap:10px;align-items:flex-start;margin:10px 0}.check input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--o)}.wfull{width:100%}nav[hidden]{display:none}.avatar{width:64px;height:64px;border-radius:50%;flex:none;object-fit:cover;background:var(--o);color:#0B0B0B;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:26px}.gap{margin-top:8px}.textlink{background:none;border:0;padding:8px 4px;color:var(--o);text-decoration:underline}.stats{display:flex;gap:8px}.stats .card{margin:0;padding:8px}.stats b{font-size:20px}summary{cursor:pointer;font-weight:700}nav button svg{vertical-align:-3px;margin-right:4px}button:disabled{opacity:.5}.need{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--l)}.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.tight{gap:6px}.tight button{flex:1;padding:10px 4px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.grid button{min-height:68px;text-align:left;font-size:15px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:6px 0}.chips button{white-space:nowrap;padding:7px 12px}
 .card{display:block;width:100%;background:var(--c);border:1px solid var(--l);border-radius:14px;padding:13px;margin:10px 0}
@@ -69,7 +69,7 @@ button{transition:transform .12s}button:active{transform:scale(.96)}.sp:active,.
 .wk{display:flex;align-items:flex-end;gap:6px;height:120px;margin-top:10px}.wk div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:12px}.wk i{display:block;width:100%;max-width:34px;border-radius:5px 5px 0 0;background:var(--o);min-height:3px}.wk .z i{background:var(--l)}
 .me1{display:flex;align-items:center;gap:14px}.me1 h2{margin:0}.me1 p{margin:2px 0}
 </style></head><body><main id="app"></main><nav id="nav" aria-label="Main"></nav><div id="say" role="status" aria-live="polite"></div>
-<script>window.WORTHIT_BACKEND={url:'https://pdhgngiyhigqpaaoclpx.supabase.co',captcha:'0x4AAAAAAHGkaDXbLZjpDd55',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBkaGduZ2l5aGlncXBhYW9jbHB4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzMDYyNzEsImV4cCI6MjExMzg4MjI3MX0.c5AahgHBC8dFMDVmzXL3fiMj2so1PjkHs7IdUBtX5ew'};</script>
+<script>window.WORTHIT_BACKEND={url:'https://pdhgngiyhigqpaaoclpx.supabase.co',captcha:'0x4AAAAAAHGkaDXbLZjpDd55',google:'',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBkaGduZ2l5aGlncXBhYW9jbHB4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzMDYyNzEsImV4cCI6MjExMzg4MjI3MX0.c5AahgHBC8dFMDVmzXL3fiMj2so1PjkHs7IdUBtX5ew'};</script>
 <script>
 const LOGO="logo.jpg";
 const DATA=`Pet products:Balls,Chew toys,Pet beds,Leashes & harnesses,Pet food,*Groomers,*Vets,Crates & carriers,Treats,Cat litter,Cat toys,Grooming tools,Aquarium supplies,Bird supplies,Training gear
@@ -251,7 +251,7 @@ langWatch.observe(document.documentElement,{subtree:true,childList:true,characte
 {const D=Date.prototype;for(const k of['toLocaleDateString','toLocaleString','toLocaleTimeString']){const o=D[k];D[k]=function(l,x){return o.call(this,l||(LANG==='en'?undefined:LANG),x)}}}
 async function setLang(c){if(c!=='en'){const r=await fetch('lang/'+c+'.json?v='+LANGV);if(!r.ok)throw new Error('That language could not load. Check your connection and try again.');const d=await r.json();LANG=c;useWords(d)}else WORDS=null;
  LANG=c;try{localStorage.setItem(LKEY,c)}catch(e){}const h=document.documentElement;h.lang=c;h.dir=RTL.includes(c)?'rtl':'ltr';h.classList.remove('langwait');putAll(document.body)}
-const LANGV=3;
+const LANGV=4;
 if(LANG!=='en'){document.documentElement.classList.add('langwait');const c=LANG;setLang(c).catch(()=>{document.documentElement.classList.remove('langwait')})}
 /* the picker: every language in its own words, with the English name beside it */
 function langPick(){const e=el('select',{ariaLabel:'Language'},LANGS.map(([c,n,en])=>el('option',{value:c,textContent:c==='en'?n:n+' ('+en+')'})));e.setAttribute('translate','no');e.value=LANG;const err=txt('','warn');err.setAttribute('role','status');
@@ -680,12 +680,27 @@ function adopt(d){const u=d.user,m=u.user_metadata||{};V.adult=false;
  if(!(u.email_confirmed_at||u.confirmed_at))throw new Error('Verify your email first, then sign in.');
  keep({access:d.access_token,refresh:d.refresh_token,expires:Date.now()+(d.expires_in||3600)*1000,id:u.id});
  if(S.owner&&S.owner!==u.id)S=Object.assign(S,blank(),{user:null});
- S.owner=u.id;S.out=false;S.guest=false;
- S.user=Object.assign({onboarded:false},S.user,{email:u.email,username:m.username||u.email.split('@')[0],first:m.first_name||'',last:m.last_name||'',joined:new Date(u.created_at||Date.now()).toLocaleDateString(),verified:true});save();setTimeout(()=>{countVisit();loadAbout();loadExtras()})}
+ S.owner=u.id;S.out=false;V.gwhy='';S.guest=false;
+ S.user=Object.assign({onboarded:false},S.user,{email:u.email,nopass:!!(u.app_metadata&&u.app_metadata.providers&&!u.app_metadata.providers.includes('email')),username:m.username||u.email.split('@')[0],first:m.first_name||'',last:m.last_name||'',joined:new Date(u.created_at||Date.now()).toLocaleDateString(),verified:true});save();setTimeout(()=>{countVisit();loadAbout();loadExtras()})}
 const useMailed=async()=>{try{const d=await call('/auth/v1/verify',mailed);mailed=null;return d}catch(e){throw new Error(e.status===403||e.status===401?'That link expired or was already used. Go back and ask for a new one.':e.message)}};
 addEventListener('hashchange',()=>{if(live()&&/token_hash=/.test(location.hash))resume()});
+/* Continue with Google. The page goes to Google and comes back with a signed note saying who the person is. The one-time codes make sure that note was made for this visit. */
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''),GKEY='yaynay-google';
+let fresh=null;
+async function google(){V.gwhy='';const n=hex(crypto.getRandomValues(new Uint8Array(24))),st=hex(crypto.getRandomValues(new Uint8Array(16)));
+ localStorage.setItem(GKEY,JSON.stringify({n,st,at:Date.now()}));
+ location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:BACKEND.google,redirect_uri:location.origin+'/',response_type:'id_token',scope:'openid email profile',prompt:'select_account',state:st,nonce:hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(n)))})}
+async function fromGoogle(h){let g=null;try{g=JSON.parse(localStorage.getItem(GKEY));localStorage.removeItem(GKEY)}catch(e){}
+ history.replaceState(null,'',location.pathname);V.auth='signin';
+ if(h.get('error')==='access_denied')return draw();
+ if(!g||g.st!==h.get('state')||Date.now()-g.at>9e5||!h.get('id_token')){V.gwhy='Google sign-in did not finish. Please try again.';return draw()}
+ try{const d=await call('/auth/v1/token?grant_type=id_token',{provider:'google',id_token:h.get('id_token'),nonce:g.n});
+  if((d.user.user_metadata||{}).username){adopt(d);V.auth=null}else{fresh=d;V.auth='finish'}}catch(e){V.gwhy=e.message}
+ draw()}
+const googleBtn=()=>live()&&BACKEND.google?[el('button',{type:'button',className:'gbtn',onclick:google},el('img',{src:'https://developers.google.com/static/identity/images/g-logo.png',alt:'',width:20,height:20}),el('span',{textContent:'Continue with Google'})),txt('or','m center')]:null;
 async function resume(){
  const h=new URLSearchParams(location.hash.slice(1));
+ if(h.get('state')&&(h.get('id_token')||h.get('error')))return fromGoogle(h);
  // Links in our emails open on our own site. Nothing is used up until the person taps a button, so mail scanners cannot spend the link.
  if(h.get('token_hash')){mailed={type:h.get('type')||'email',token_hash:h.get('token_hash')};history.replaceState(null,'',location.pathname);V.auth=mailed.type==='recovery'?'newpass':'confirm';return draw()}
  if(h.get('type')==='recovery'&&h.get('access_token')){recovery=h.get('access_token');history.replaceState(null,'',location.pathname);V.auth='newpass';return draw()}
@@ -803,12 +818,13 @@ const TERMS=[['Updated','December 28, 2026. Written in plain language; not yet r
 ['No warranty','The app is provided as is and may change, pause or have errors. To the extent the law allows, we are not responsible for losses from relying on it.'],
 ['Ending','You can delete your account at any time in Account Settings.'],
 ['Contact','yayornayapp.hq@gmail.com']];
-const PRIVACY=()=>[['Updated','December 28, 2026. Written in plain language; not yet reviewed by a lawyer.'],
+const PRIVACY=()=>[['Updated','December 29, 2026. Written in plain language; not yet reviewed by a lawyer.'],
 ['What we collect','To create an account: first and last name, nickname, email and password. If you open a friend’s invite link, we keep a random code on your device so the visit is counted only once, and we note who invited you. When you use the app: your votes, star ratings, reviews, comments, likes, profile text and picture, products you skip or save, listings, requests, reports, searches by category, and store link taps. Your gender, age group and state are optional and used only as totals. We count visits with a random code kept on your device, plus the type of device, the country and the kind of site you came from; this is not tied to your account. For signed-in members we also keep the days they used the app. Store link taps are counted without your identity if you are not signed in. If you send proof of purchase, only our moderators see it, and the picture is deleted once it is checked.'],
 ['Browsing','You can browse without an account. Like most websites, our hosting and database services record technical details such as your IP address and browser.'],
 ['On your device','Your sign-in, preferences, saved items and similar settings are kept in your browser on your device.'],
 ['Who sees what','Your nickname appears with your reviews and comments, and your profile text, color and approved picture are public. Vote totals and star averages are public. Your name and email are not shown to other people. If you joined from a friend’s invite, that friend can see your nickname and the day you joined.'],
-['Services we use','Supabase (accounts and database, in the United States), Cloudflare (hosting) and Google Gmail (account emails). Passwords are stored only in hashed form. When you choose a password, we check it against Have I Been Pwned’s list of leaked passwords by sending only the first 5 characters of a hashed copy, never the password.'+(BACKEND.captcha?' Cloudflare Turnstile checks that you are a person when you sign up, sign in or reset a password, and receives technical details such as your IP address and browser.':'')],
+['Services we use','Supabase (accounts and database, in the United States), Cloudflare (hosting) and Resend (account emails). Passwords are stored only in hashed form. When you choose a password, we check it against Have I Been Pwned’s list of leaked passwords by sending only the first 5 characters of a hashed copy, never the password.'+(BACKEND.captcha?' Cloudflare Turnstile checks that you are a person when you sign up, sign in or reset a password, and receives technical details such as your IP address and browser.':'')],
+...(BACKEND.google?[['Continue with Google','If you use Continue with Google, Google sends us your name, email address and a link to your Google picture. We use them to create your account and sign you in. We do not get your Google password, and we do not show your Google picture.']]:[]),
 ['Emails and offers','The weekly email is sent only if you turn it on in Account Settings under Emails and offers, and you can turn it off there at any time. We also keep a list of the upcoming features you asked about. If you join a brand’s poll, trial, coupon or giveaway, we keep your answer or note. Brands get totals only. If you are picked for a free product or prize, we email you to arrange it, and we only pass on what you agree to. We count how many phones saw or tapped a sponsored spot using the random code on your device, not your account.'],
 ['Selling and marketing','We do not sell personal information. We may share or sell reports made only of totals and trends, such as “72% of members like this product.” They never include names, nicknames, emails or anything about one person. Groups under 10 people are left out of breakdowns, and answers from members under 18 are not used in age or gender breakdowns. Creating an account does not sign you up for marketing.'+(CFG.ads?' Google shows ads in one labeled space. We ask for ads that are not based on your interests, but Google still receives technical details such as your IP address.':'')],
 ['Deleting','To delete your account, open Account Settings, then Data controls, and tap Delete account and data. This removes your account, profile, picture, votes, star ratings, reviews, comments and likes. Listings you added stay without your account attached, and some usage records stay without your identity. We keep private daily backups in case something breaks. A deleted account drops out of them within 30 days. Technical logs expire on the providers’ schedules.'],
@@ -817,18 +833,18 @@ const PRIVACY=()=>[['Updated','December 28, 2026. Written in plain language; not
 ['Contact','yayornayapp.hq@gmail.com']];
 
 /* Back from an account screen: to the screen before it, or to the page you were on when you opened it. */
-const backTo=a=>{if(a==='terms'||a==='privacy')return V.back||null;if(a==='newpass'||a==='confirm'){recovery=mailed=null;return signedIn()?null:'signin'}if(a===V.entry||a==='welcome')return null;return{check:'signup',recover:'signin',resend:'signin'}[a]||'welcome'};
+const backTo=a=>{if(a==='terms'||a==='privacy')return V.back||null;if(a==='newpass'||a==='confirm'||a==='finish'){recovery=mailed=fresh=null;return signedIn()?null:'signin'}if(a===V.entry||a==='welcome')return null;return{check:'signup',recover:'signin',resend:'signin'}[a]||'welcome'};
 function authView(add){const a=V.auth||'welcome',back=backBar(()=>go({auth:backTo(a)}));
  if(a==='terms'||a==='privacy'){add(back,h2(a==='terms'?'Terms of Service':'Privacy Policy'),LANG!=='en'&&txt('This translation is here to help. If it differs from the English version, the English version applies.','warn'),(a==='terms'?TERMS:PRIVACY()).map(([t,x])=>el('div',null,el('b',{textContent:t}),txt(x))));return}
  const legal=el('p',{className:'center'},link('Terms of Service','terms'),' · ',link('Privacy Policy','privacy'));
  const note=!live()&&txt('Test version: accounts are not on a server yet, so no password is asked for or stored.','m center');
- if(a==='welcome')return add(back,langPick(),head('Yay or Nay?','Compare. Review. Discover.'),txt('See what real owners think, compare products and local businesses, and share your own experience.','center'),
+ if(a==='welcome')return add(back,langPick(),head('Yay or Nay?','Compare. Review. Discover.'),txt('See what real owners think, compare products and local businesses, and share your own experience.','center'),googleBtn(),
   btn('Create Account',()=>go({auth:'signup'}),'buy wfull'),btn('Sign In',()=>go({auth:'signin'}),'wfull gap'),btn('Browse without an account',()=>go({auth:null,tab:'home'}),'wfull gap'),txt('A free account is needed to vote, review or save.','m center'),note,legal);
  if(a==='signup'){
   const first=field2('First name','text','given-name',40),last=field2('Last name','text','family-name',40),user=field2('Public username','text','username',20),mail=field2('Email','email','email'),
    p1=field2('Password (10 or more characters)','password','new-password'),p2=field2('Confirm password','password','new-password'),ok=el('input',{type:'checkbox'}),code=field2('Invite code (optional)','text','off',12);code.value=refCode();code.autocapitalize='none';
   user.autocapitalize='none';
-  add(back,langPick(),head('Create your account'),note,form([first,last,user,mail,live()&&[p1,p2,code,txt('If a friend invited you, they will see your nickname and the day you joined.','m')],el('label',{className:'check'},ok,el('span',{textContent:'I am 13 or older and accept the Terms of Service and Privacy Policy'}))].flat().filter(Boolean),'Create Account',async()=>{
+  add(back,langPick(),head('Create your account'),note,googleBtn(),form([first,last,user,mail,live()&&[p1,p2,code,txt('If a friend invited you, they will see your nickname and the day you joined.','m')],el('label',{className:'check'},ok,el('span',{textContent:'I am 13 or older and accept the Terms of Service and Privacy Policy'}))].flat().filter(Boolean),'Create Account',async()=>{
    const f=first.value.trim(),l=last.value.trim(),u=user.value.trim(),m=mail.value.trim();
    if(!f||!l)return'Enter your first and last name.';if(!/^[A-Za-z0-9_]{3,20}$/.test(u))return'Username: 3 to 20 letters, numbers or _.';
    if(!okMail(m))return'Enter a valid email address.';
@@ -844,10 +860,18 @@ function authView(add){const a=V.auth||'welcome',back=backBar(()=>go({auth:backT
   if(!live())return add(back,head('Sign In'),txt('Signing in with an email and password starts when the account server is connected.','center'),
    S.user?btn('Continue as '+S.user.username+' (this device)',()=>{S.out=false;S.guest=false;save();go({auth:null,tab:'home'})},'buy wfull'):btn('Create Account',()=>go({auth:'signup'}),'buy wfull'),legal);
   const mail=field2('Email','email','email'),pw=field2('Password','password','current-password');
-  return add(back,langPick(),head('Sign In'),form([mail,pw],'Sign In',async()=>{if(!okMail(mail.value.trim())||!pw.value)return'Enter your email and password.';
+  const why=V.gwhy;return add(back,langPick(),head('Sign In'),why&&el('p',{className:'warn center',role:'alert',textContent:why}),googleBtn(),form([mail,pw],'Sign In',async()=>{if(!okMail(mail.value.trim())||!pw.value)return'Enter your email and password.';
    adopt(await api('/auth/v1/token?grant_type=password',{email:mail.value.trim(),password:pw.value}));go({auth:null,tab:'home'})}),el('p',{className:'center'},link('Forgot password?','recover'),' · ',link('Resend verification email','resend')),legal)}
  if(a==='recover'){const mail=field2('Email','email','email');return add(back,head('Reset password'),form([mail],'Send reset link',async()=>{if(!okMail(mail.value.trim()))return'Enter a valid email address.';
    await api('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:mail.value.trim()});return'If that email has an account, a reset link is on its way. Not there after a minute? Check spam or junk.'}))}
+ if(a==='finish'){if(!fresh)return go({auth:'signin'});const m=fresh.user.user_metadata||{},full=(m.full_name||m.name||'').trim().split(/\s+/),nick=field2('Public username','text','username',20),first=field2('First name','text','given-name',40),last=field2('Last name','text','family-name',40),code=field2('Invite code (optional)','text','off',12),ok=el('input',{type:'checkbox'});
+  first.value=(full[0]||'').slice(0,40);last.value=full.slice(1).join(' ').slice(0,40);nick.autocapitalize='none';code.value=refCode();code.autocapitalize='none';
+  return add(back,langPick(),head('One last step'),txt('Pick the nickname people will see. Your name and email stay private.','center'),form([nick,first,last,code,txt('If a friend invited you, they will see your nickname and the day you joined.','m'),el('label',{className:'check'},ok,el('span',{textContent:'I am 13 or older and accept the Terms of Service and Privacy Policy'}))],'Create Account',async()=>{
+   const n=nick.value.trim(),f=first.value.trim(),l=last.value.trim();
+   if(!/^[A-Za-z0-9_]{3,20}$/.test(n))return'Nickname: 3 to 20 letters, numbers or _. No spaces.';if(!f||!l)return'Enter your first and last name.';if([n,f,l].some(RUDE))return NOPE;if(!ok.checked)return'Accept the terms to continue.';
+   try{await call('/rest/v1/rpc/finish_signup',{p_username:n,p_first:f,p_last:l,p_ref:code.value.trim().toLowerCase()||null},'POST',fresh.access_token)}catch(e){return e.status===409?'That nickname is taken. Try another one.':e.message}
+   const u=await call('/auth/v1/user',{data:{username:n,first_name:f,last_name:l,terms_accepted_at:new Date().toISOString()}},'PUT',fresh.access_token);
+   adopt({...fresh,user:u});fresh=null;go({auth:null,tab:'home'})}),legal)}
  if(a==='confirm')return add(back,head('Confirm your email'),txt('Tap the button to finish.','center'),form([],'Confirm my email',async()=>{const d=await useMailed();if(!d.access_token)return'Almost done. Open the link we sent to your other email too.';adopt(d);go({auth:null,tab:'home'})}));
  if(a==='newpass'){const p1=field2('New password (10 or more characters)','password','new-password'),p2=field2('Confirm password','password','new-password');
   return add(back,head('Choose a new password'),form([p1,p2],'Save password',async()=>{if(p1.value.length<10)return'Password needs at least 10 characters.';if(p1.value!==p2.value)return'Passwords do not match.';
@@ -921,7 +945,7 @@ const PAGES={
   el('div',{className:'card'},el('b',{textContent:'Contact us'}),el('a',{href:'mailto:yayornayapp.hq@gmail.com',className:'link',textContent:'yayornayapp.hq@gmail.com'}))]],
  account:['My Account',()=>[accountPage()],1],
  profile:['Profile',()=>[live()&&profileCard(),accountForms().nameForm,aboutCard()],1],
- security:['Security and sign-in',()=>{const f=accountForms();return[live()&&el('div',{className:'card'},el('b',{textContent:'Email'}),f.mailForm),live()&&el('div',{className:'card'},el('b',{textContent:'Password'}),f.passForm,f.resetBtn),
+ security:['Security and sign-in',()=>{const f=accountForms();return[live()&&el('div',{className:'card'},el('b',{textContent:'Email'}),f.mailForm),live()&&el('div',{className:'card'},el('b',{textContent:'Password'}),S.user.nopass?txt('You sign in with Google, so you do not need a password. To add one, use the button below.','m'):f.passForm,f.resetBtn),
   live()&&el('div',{className:'card'},el('b',{textContent:'Signed in somewhere else?'}),txt('This signs you out everywhere, including here.','m'),btn('Sign out on all devices',()=>signOut('global'),'wfull gap'))]},1],
  plan:['Membership',()=>[planCard()],1],
  extras:['Emails and offers',()=>extrasPage(),1],
@@ -949,7 +973,7 @@ function accountForms(){const u=S.user;
  const passForm=form([old,p1,p2],'Change password',async()=>{if(!old.value)return'Enter your current password.';if(p1.value.length<10)return'Password needs at least 10 characters.';if(p1.value!==p2.value)return'Passwords do not match.';if(p1.value===old.value)return'Pick a password that is different from the current one.';
   let d;try{d=await api('/auth/v1/token?grant_type=password',{email:u.email,password:old.value})}catch(e){return e.status===400&&!/security check/i.test(e.message)?'Your current password is not right.':e.message}
   adopt(d);await api('/auth/v1/user',{password:p1.value},'PUT',session.access);go({note:'Password changed.'})});
- const resetBtn=btn('Forgot it? Email me a reset link',async()=>{resetBtn.disabled=true;try{await api('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:u.email});resetBtn.textContent='Sent to '+u.email}catch(e){resetBtn.disabled=false;resetBtn.textContent='Not sent: '+e.message}},'wfull gap');
+ const resetBtn=btn(u.nopass?'Email me a link to add a password':'Forgot it? Email me a reset link',async()=>{resetBtn.disabled=true;try{await api('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:u.email});resetBtn.textContent='Sent to '+u.email}catch(e){resetBtn.disabled=false;resetBtn.textContent='Not sent: '+e.message}},'wfull gap');
  return{nameForm:el('div',{className:'card'},el('b',{textContent:'Name and nickname'}),nameForm),mailForm,passForm,resetBtn}}
 function settingsView(add){const inn=member(),p=PAGES[V.sub];
  if(p&&(inn||!p[2])){const note=V.note;V.note='';return add(backBar(()=>{armed='';go({tab:'settings',sub:''})}),el('h1',{className:'pagetitle',textContent:p[0]}),note&&el('p',{className:'card center',role:'status',textContent:note}),p[1]())}
@@ -968,7 +992,7 @@ const PERSON='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke
 function draw(){if(V.link)setTimeout(openLink);app.replaceChildren();const add=(...x)=>app.append(...x.flat(3).filter(x=>x!=null&&x!==false&&x!==''));
  const legal=V.auth==='terms'||V.auth==='privacy',inn=signedIn(),guest=!inn;
  if(V.auth&&!V.wasAuth)V.entry=V.auth;V.wasAuth=V.auth;
- const gate=legal||V.auth==='newpass'||V.auth==='confirm'||(!inn&&(!guest||!!V.auth));
+ const gate=legal||V.auth==='newpass'||V.auth==='confirm'||V.auth==='finish'||(!inn&&(!guest||!!V.auth));
  nav.hidden=gate;
  if(gate)return authView(add);
  if(guest&&V.tab==='prefs')V.tab='settings';
