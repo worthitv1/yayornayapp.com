@@ -845,7 +845,7 @@ function splash(){const d=el('div',{id:'splash',role:'button',tabIndex:0,ariaLab
 document.head.append(el('style',{textContent:`
 .yn{display:flex;gap:10px;margin:10px 0}.yn button{flex:1;min-height:56px;font-size:19px;font-weight:800;border-radius:16px;color:#fff;border:2px solid transparent}
 .yn .yay{background:#3f7d55}.yn .nay{background:#9c4640}.yn button.mine{border-color:var(--t);box-shadow:0 0 0 3px var(--o)}
-.slogan{text-align:center;margin:2px 0 10px}.slogan h1{font-size:21px;margin:0}
+.slogan{text-align:center;margin:2px 0 10px}.slogan h1{font-size:21px;margin:0}.slogan p{margin:3px 0}#splash .tag{margin:3px 0}
 .deck{touch-action:pan-y;user-select:none;text-align:center;border:1px solid var(--l);border-radius:24px;padding:18px;background:var(--c);transition:transform .2s}
 .photo{font-size:110px;line-height:1;height:220px;display:flex;align-items:center;justify-content:center;border-radius:18px;background:linear-gradient(150deg,var(--tc),#1c1c1c)}
 .bar{height:14px;border-radius:9px;background:#9c4640;overflow:hidden}.bar i{display:block;height:100%;background:#3f7d55}
@@ -910,7 +910,7 @@ itemView=add=>{baseItem(add);const i=S.items.find(x=>x.id===V.id);if(!i)return;
  if(V.card&&V.cardFor===i.id)app.append(el('img',{src:V.card,alt:'Share card',style:'width:100%;border-radius:16px'}),txt('Press and hold the card to save or share it.','m'))};
 const baseHome=homeView;
 homeView=add=>{baseHome(add);if(V.c||V.id||V.all||V.group||V.q)return;const bar=app.querySelector('.topbar');if(!bar)return;
- bar.after(el('div',{className:'slogan'},el('h1',{textContent:'Worth buying? You decide.'}),txt('Discover it. Rate it. Compare it.','m')))};
+ bar.after(el('div',{className:'slogan'},el('h1',{textContent:'Worth buying? You decide.'}),txt('Discover it. Rate it. Compare it.','m'),txt('Review it.','m')))};
 const baseDraw=draw;
 draw=()=>{const want=V.tab;if(want==='vote')V.tab='home';baseDraw();if(want==='vote'){V.tab='vote';if(nav.hidden)return;
   const keep=[...app.children].filter(e=>e.textContent.includes('Master admin'));app.replaceChildren(...keep);voteView((...x)=>app.append(...x.flat(3).filter(Boolean)));nav.firstChild.classList.remove('sel')}
