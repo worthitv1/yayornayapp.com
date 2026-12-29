@@ -556,7 +556,7 @@ function contribView(add){
  const find=()=>{V.own=q.value;const t=q.value.trim().toLowerCase();out.replaceChildren(...(t?S.items.filter(i=>visible(i)&&(i.name+' '+i.s).toLowerCase().includes(t)).slice(0,15).map(i=>el('div',{className:'card'},el('b',{textContent:i.name}),txt(i.c+' › '+i.s,'m'),ownBtn(i))):[]))};
  q.oninput=find;find();
  const mine=mineRows();
- add(backBar(()=>go({tab:['review','me'].includes(V.from)?V.from:'home',from:''})),h2('My contribution list'),txt('Add only things you have really owned, used or visited. Nothing here is required.','m'),q,out,
+ add(backBar(()=>go({tab:['review','settings'].includes(V.from)?V.from:'home',from:''})),h2('My contribution list'),txt('Add only things you have really owned, used or visited. Nothing here is required.','m'),q,out,
   h2('On my list'),mine.length?mine:txt('Nothing yet. Think of your phone, vehicle, a fragrance, or a restaurant you have visited.','m'))}
 function wanted(term){const t=term.toLowerCase().replace(/\s+/g,' ').trim(),has=(S.requests||[]).includes(t);if(t.length<3)return null;
  return btn(has?'✓ Requested: '+t:'Can’t find it? Request “'+t+'”',async()=>{if(has)return;
@@ -694,8 +694,27 @@ async function openLink(){const key=V.link;if(!key)return;V.link='';
  let i=S.items.find(x=>keyOf(x)===key);
  if(!i&&live())try{const [r]=await get('/rest/v1/items?select=category,subcategory&key=eq.'+q(key));if(r){await sync(r.category,r.subcategory,true);i=S.items.find(x=>keyOf(x)===key)}}catch(e){}
  if(i&&visible(i))open(i);else{V.note='That shared listing was not found.';draw()}}
-function invite(){const out=el('div',null,btn('Get my invite link',async()=>{try{const [r]=await api('/rest/v1/rpc/my_referral',{},'POST',session.access);
-  const link=location.origin+location.pathname+'#ref='+r.code;out.replaceChildren(txt(r.joined+' friend(s) joined and verified with your link.'),txt(hosted()?link:'Your link works once the app is on a web address.','m'),hosted()?btn('Share invite',()=>send('Join me on Yay or Nay? '+link),'buy wfull'):'')}catch(e){out.append(txt(e.message,'warn'))}},'wfull gap'));return out}
+/* App store links. Paste each address here once the app is listed; invite links then send phones straight to the store. */
+const STORES={ios:'',android:''};
+const phoneKind=()=>/android/i.test(navigator.userAgent)?'android':/iphone|ipad|ipod/i.test(navigator.userAgent)||(/macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1)?'ios':'';
+const inApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||!!window.Capacitor;
+/* someone opened an invite link: count it once for this device, remember who invited them, then go to the store */
+async function invited(code){S.ref=code;S.refAt=Date.now();S.visitor=S.visitor||[...crypto.getRandomValues(new Uint8Array(16))].map(b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');save();
+ const kind=phoneKind(),store=!inApp()&&STORES[kind];
+ if(live())try{await Promise.race([rpc('invite_open',{p_code:code,p_visitor:S.visitor,p_store:store?kind:null}),new Promise(r=>setTimeout(r,1500))])}catch(e){}
+ if(store)location.replace(kind==='android'?store+(store.includes('?')?'&':'?')+'referrer='+encodeURIComponent('ref='+code):store)}
+const refCode=()=>S.ref&&Date.now()-(S.refAt||0)<2592e6?S.ref:'';
+function invite(){const box=el('div',null,txt('Loading your invites…','m center'));
+ const load=async()=>{let d;try{d=await rpc('my_invites');if(!d||!d.friends)throw new Error('Sign in again and retry.')}catch(e){return box.replaceChildren(txt('Could not load your invites: '+e.message,'warn'),btn('Try again',load,'wfull'))}
+  const link='https://yayornayapp.com/#ref='+d.code,ready=STORES.ios||STORES.android;
+  const words='Join me on Yay or Nay? Worth buying? You decide. '+link,sms=el('a',{className:'link',href:'sms:?&body='+encodeURIComponent(words),textContent:'💬 Text a friend'}),copy=btn('Copy link',async()=>{try{await navigator.clipboard.writeText(link);copy.textContent='✓ Copied'}catch(e){copy.textContent=link}});
+  box.replaceChildren(...[sms,el('div',{className:'two gap'},btn('More ways to share',()=>send(words)),copy),txt('Text a friend opens your messages with the invite written. Pick anyone from your contacts and send.','m'),
+   txt(ready?'When a friend taps your link, it takes them straight to the app store on their phone.':'For now, tapping your link opens yayornayapp.com to sign up. Once the app is in the App Store and Google Play, the same link takes them there to download it.','m'),
+   el('div',{className:'tiles3'},[[d.opens,'Opened your link'],ready?[d.store,'Went to the store']:[d.waiting,'Signing up'],[d.friends.length,'Joined']].map(([n,l])=>el('div',{className:'card'},el('b',{textContent:n}),txt(l,'m')))),
+   d.friends.length?el('b',{textContent:'Friends who joined'}):txt('Nobody has joined from your link yet.','m'),
+   ...d.friends.map(f=>el('div',{className:'who setblock'},el('span',{textContent:'✓ '+f.username}),el('span',{className:'m',textContent:new Date(f.joined).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}))),
+   txt('A friend counts as joined when they create an account from your link or type your code when they sign up: '+d.code,'m')].filter(Boolean))};
+ if(live())load();else box.replaceChildren(txt('Invites work once you are online.','m'));return box}
 async function exportData(box){let data={device:S};if(live())try{data.server=await api('/rest/v1/rpc/export_my_data',{},'POST',session.access);data.profile=await api('/rest/v1/rpc/my_profile',{},'POST',session.access);data.comments=await api('/rest/v1/comments?select=item_id,body,created_at',null,'GET',session.access)}catch(e){data.server='Could not load: '+e.message}
  box.hidden=false;box.value=JSON.stringify(data);box.select();try{await navigator.clipboard.writeText(box.value)}catch(e){}}
 const signedIn=()=>!!S.user&&(live()?!!session:!S.out);
@@ -726,10 +745,10 @@ const TERMS=[['Updated','December 28, 2026. Written in plain language; not yet r
 ['Ending','You can delete your account at any time in Account Settings.'],
 ['Contact','yayornayapp.hq@gmail.com']];
 const PRIVACY=()=>[['Updated','December 28, 2026. Written in plain language; not yet reviewed by a lawyer.'],
-['What we collect','To create an account: first and last name, username, email and password. When you use it: your votes, star ratings, reviews, comments, likes, profile text and picture, listings, requests, reports, searches by category, and store link taps. Store link taps are counted without your identity if you are not signed in. If you send proof of purchase, only our moderators see it and the picture is deleted once it is checked.'],
+['What we collect','To create an account: first and last name, username, email and password. If you open a friend’s invite link, a random code kept on your device so the open is counted once, and who invited you. When you use it: your votes, star ratings, reviews, comments, likes, profile text and picture, listings, requests, reports, searches by category, and store link taps. Store link taps are counted without your identity if you are not signed in. If you send proof of purchase, only our moderators see it and the picture is deleted once it is checked.'],
 ['Browsing','You can browse without an account. Like most websites, our hosting and database services record technical details such as your IP address and browser.'],
 ['On your device','Your sign-in, preferences, saved items and similar settings are kept in your browser on your device.'],
-['Who sees what','Your username appears with your reviews and comments, and your profile text, color and approved picture are public. Vote totals and star averages are public. Your name and email are not shown to other people.'],
+['Who sees what','Your username appears with your reviews and comments, and your profile text, color and approved picture are public. Vote totals and star averages are public. Your name and email are not shown to other people. If you joined from a friend’s invite, that friend can see your username and the day you joined.'],
 ['Services we use','Supabase (accounts and database, in the United States), Cloudflare (hosting) and Google Gmail (account emails). Passwords are stored only in hashed form. When you choose a password, we check it against Have I Been Pwned’s list of leaked passwords by sending only the first 5 characters of a hashed copy, never the password.'+(BACKEND.captcha?' Cloudflare Turnstile checks that you are a person when you sign up, sign in or reset a password, and receives technical details such as your IP address and browser.':'')],
 ['Selling and marketing','We do not sell personal information. Creating an account does not sign you up for marketing.'],
 ['Deleting','Account Settings, then Delete account and data, removes your account, profile, picture, votes, star ratings, reviews, comments and likes. Listings you added stay without your account attached, and some usage records stay without your identity. Technical logs expire on the providers’ schedules.'],
@@ -747,15 +766,15 @@ function authView(add){const a=V.auth||'welcome',back=backBar(()=>go({auth:backT
   btn('Create Account',()=>go({auth:'signup'}),'buy wfull'),btn('Sign In',()=>go({auth:'signin'}),'wfull gap'),btn('Browse without an account',()=>go({auth:null,tab:'home'}),'wfull gap'),txt('A free account is needed to vote, review or save.','m center'),note,legal);
  if(a==='signup'){
   const first=field2('First name','text','given-name',40),last=field2('Last name','text','family-name',40),user=field2('Public username','text','username',20),mail=field2('Email','email','email'),
-   p1=field2('Password (10 or more characters)','password','new-password'),p2=field2('Confirm password','password','new-password'),ok=el('input',{type:'checkbox'});
+   p1=field2('Password (10 or more characters)','password','new-password'),p2=field2('Confirm password','password','new-password'),ok=el('input',{type:'checkbox'}),code=field2('Invite code (optional)','text','off',12);code.value=refCode();code.autocapitalize='none';
   user.autocapitalize='none';
-  add(back,head('Create your account'),note,form([first,last,user,mail,live()&&[p1,p2],el('label',{className:'check'},ok,el('span',{textContent:'I am 13 or older and accept the Terms of Service and Privacy Policy'}))].flat().filter(Boolean),'Create account',async()=>{
+  add(back,head('Create your account'),note,form([first,last,user,mail,live()&&[p1,p2,code,txt('If a friend invited you, they will see your username and the day you joined.','m')],el('label',{className:'check'},ok,el('span',{textContent:'I am 13 or older and accept the Terms of Service and Privacy Policy'}))].flat().filter(Boolean),'Create account',async()=>{
    const f=first.value.trim(),l=last.value.trim(),u=user.value.trim(),m=mail.value.trim();
    if(!f||!l)return'Enter your first and last name.';if(!/^[A-Za-z0-9_]{3,20}$/.test(u))return'Username: 3 to 20 letters, numbers or _.';
    if(!okMail(m))return'Enter a valid email address.';
    if(live()){if(p1.value.length<10)return'Password needs at least 10 characters.';if(p1.value!==p2.value)return'Passwords do not match.'}
    if(!ok.checked)return'Accept the terms to continue.';
-   if(live()){const d=await api('/auth/v1/signup?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:m,password:p1.value,data:{username:u,first_name:f,last_name:l,terms_accepted_at:new Date().toISOString(),ref:V.ref||undefined}});
+   if(live()){const d=await api('/auth/v1/signup?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:m,password:p1.value,data:{username:u,first_name:f,last_name:l,terms_accepted_at:new Date().toISOString(),ref:code.value.trim().toLowerCase()||undefined}});
     if(d.access_token){adopt(d);go({auth:null,tab:'home'})}else go({auth:'check',mail:m});return}
    S=Object.assign(S,blank(),{user:{first:f,last:l,username:u,email:m,joined:today(),onboarded:false,since:Date.now()},out:false,guest:false});save();go({auth:null,tab:'home'})}),legal);return}
  if(a==='check')return add(back,head('Check your email'),txt('We sent a verification link to '+V.mail+'. Open it on this phone and you are in. Not there after a minute? Check spam or junk.','center'),btn('Sign In',()=>go({auth:'signin'}),'buy wfull'),btn('Send the email again',()=>go({auth:'resend',why:''}),'wfull gap'));
@@ -785,18 +804,22 @@ function prefsView(add){const p=S.prefs||{},cats=new Set(p.cats),shops=new Set(p
   btn('Save preferences',()=>done(true),'buy wfull'),btn('Skip for now',()=>done(false),'wfull gap'))}
 
 function avatar(){return S.user.photo?el('img',{src:S.user.photo,alt:'Your profile picture',className:'avatar'}):el('div',{className:'avatar',textContent:S.user.username[0].toUpperCase()})}
-function meView(add){const u=S.user,mine=S.items.filter(i=>i.reviews.some(r=>r.mine)),voted=S.items.filter(i=>myVote(i)),saved=S.items.filter(i=>S.saved[i.id]),hist=byId(S.recent);
- const sec=(title,n,body)=>el('details',{className:'card'},el('summary',{textContent:title+(n==null?'':' ('+n+')')}),body);
- const items=(a,none)=>a.length?list(a):txt(none,'m');
- const reviewCount=S.items.reduce((t,i)=>t+i.reviews.filter(r=>r.mine).length,0);
- add(backBar(()=>go({tab:'settings'})),h2('My Activity'),
-  el('div',{className:'stats'},[['Reviews',reviewCount],['Votes',voted.length],['Saved',saved.length]].map(([l,n])=>el('div',{className:'card center'},el('b',{textContent:n}),txt(l,'m')))),
-  sec('My Contribution List',Object.keys(S.owned||{}).length,el('div',null,btn('Add things I own or visited',()=>go({tab:'contrib',from:'me'}),'wfull gap'),mineRows())),
-  sec('My Reviews',mine.length,el('div',null,items(mine,'No reviews yet.'))),sec('My Votes',voted.length,el('div',null,items(voted,'No votes yet.'))),
-  sec('Saved Products',saved.length,el('div',null,items(saved,'Nothing saved yet.'))),
-  sec('Saved Comparisons',(S.comparisons||[]).length,el('div',null,(S.comparisons||[]).length?S.comparisons.map(c=>btn(byId(c).map(i=>i.name).join(' · '),()=>{V.cmp=[...c];go({tab:'review',side:'compare'})},'wfull gap')):txt('Save one from Review, then Compare.','m'))),
-  sec('Browsing History',hist.length,el('div',null,items(hist,'Nothing yet.'))),
-  live()&&sec('Invite friends',null,invite()))}
+/* The lists at the bottom of My Account. Each one is built when it is opened, and stays open while you use it. */
+function activityLists(){const saved=S.items.filter(i=>S.saved[i.id]),voted=S.items.filter(i=>myVote(i)),starred=S.items.filter(i=>myStars(i)),hist=byId(S.recent),mine=okRev(RV.mine);V.lists=V.lists||{};
+ const sec=(title,n,body)=>{const d=el('details',{className:'card'},el('summary',{textContent:title+' ('+n+')'})),fill=()=>{if(d.open&&d.children.length===1)d.append(el('div',null,...[body()].flat(3).filter(Boolean)))};d.open=!!V.lists[title];fill();d.ontoggle=()=>{V.lists[title]=d.open;fill()};return d};
+ const items=(a,none)=>()=>a.length?list(a):txt(none,'m');
+ return[h2('Your activity'),
+  sec('My Reviews',mine.length,()=>mine.length?mine.map(revCard):txt('No reviews yet.','m')),
+  sec('My Votes',voted.length,items(voted,'No votes yet.')),
+  sec('My Star Ratings',starred.length,()=>starred.length?starred.map(i=>line(i,'★ '+myStars(i),()=>open(i))):txt('No star ratings yet.','m')),
+  sec('Saved Products',saved.length,items(saved,'Nothing saved yet.')),
+  sec('My Contribution List',Object.keys(S.owned||{}).length,()=>[btn('Add things I own or visited',()=>go({tab:'contrib',from:'settings'}),'wfull gap'),mineRows()]),
+  sec('Saved Comparisons',(S.comparisons||[]).length,()=>(S.comparisons||[]).length?S.comparisons.map(c=>btn(byId(c).map(i=>i.name).join(' · '),()=>{V.cmp=[...c];go({tab:'review',side:'compare'})},'wfull gap')):txt('Save one from Review, then Compare.','m')),
+  sec('Browsing History',hist.length,items(hist,'Nothing yet.'))]}
+/* bring in the member's own votes and stars from every category, not only the ones opened on this phone */
+async function loadMine(){const [v,t]=await Promise.all([get('/rest/v1/votes?select=item_id,value&order=created_at.desc&limit=200'),get('/rest/v1/ratings?select=item_id,stars&order=created_at.desc&limit=200')]),ids=[...new Set([...v,...t].map(x=>x.item_id))],at=new Map();
+ for(let k=0;k<ids.length;k+=100)for(const r of await get('/rest/v1/items?select=id,category,subcategory,name,city,state,country,who&removed_at=is.null&id=in.('+ids.slice(k,k+100).join(',')+')'))at.set(r.id,place(r));
+ S.stars=S.stars||{};for(const x of v)if(at.has(x.item_id))S.rank[at.get(x.item_id).id]=x.value;for(const x of t)if(at.has(x.item_id))S.stars[at.get(x.item_id).id]=+x.stars;save()}
 /* Account Settings: a menu of topics, each on its own page. Every option here does something. */
 const opt=k=>(S.opt||{})[k];
 const setOpt=(k,v)=>{S.opt=Object.assign({},S.opt,{[k]:v});save();applyOpt();draw()};
@@ -867,7 +890,7 @@ function settingsView(add){const inn=member(),p=PAGES[V.sub];
  if(p&&(inn||!p[2])){const note=V.note;V.note='';return add(backBar(()=>{armed='';go({tab:'settings',sub:''})}),el('h1',{className:'pagetitle',textContent:p[0]}),note&&el('p',{className:'card center',role:'status',textContent:note}),p[1]())}
  const u=S.user;armed='';
  add(logoTitle('Account Settings'),V.note&&txt(V.note,'center'),
-  inn?setGroup(setRow('chart','My Account','Your stats: votes, ratings, likes and more',page('account')),setRow('person',u.username,'Picture, bio, color, name and nickname',page('profile')),setRow('list','My activity','Reviews, votes, saved items and history',()=>go({tab:'me'})),setRow('star','Membership','Planned, not on sale yet',page('plan')))
+  inn?setGroup(setRow('chart','My Account','Your stats, activity, reviews and invites',page('account')),setRow('person',u.username,'Picture, bio, color, name and nickname',page('profile')),setRow('star','Membership','Planned, not on sale yet',page('plan')))
    :el('div',{className:'card center'},el('b',{textContent:'You are not signed in'}),txt('A free account lets you vote, comment, review and save products.','m'),btn('Create Account',()=>go({auth:'signup'}),'buy wfull'),btn('Sign In',()=>go({auth:'signin'}),'wfull gap')),
   setGroup(inn&&setRow('tag','Shopping preferences','Categories, brands, budget and stores',()=>go({tab:'prefs'})),setRow('phone','Set Location',areaName()||'Not set',page('area'))),
   setGroup(setRow('sliders','General','Appearance, text size, start screen',page('general')),setRow('shield','Safety','Comments, blocked people, reporting',page('safety')),
@@ -882,9 +905,9 @@ function draw(){if(V.link)setTimeout(openLink);app.replaceChildren();const add=(
  const gate=legal||V.auth==='newpass'||(!inn&&(!guest||!!V.auth));
  nav.hidden=gate;
  if(gate)return authView(add);
- if(guest&&(V.tab==='me'||V.tab==='prefs'))V.tab='settings';
- ({contrib:contribView,home:homeView,review:reviewView,me:meView,prefs:prefsView,settings:settingsView})[V.tab](add);
- const me=btn('Account Settings',()=>go({tab:'settings',sub:''}),['settings','me','prefs'].includes(V.tab)?'sel':'');me.insertAdjacentHTML('afterbegin',PERSON);
+ if(guest&&V.tab==='prefs')V.tab='settings';
+ ({contrib:contribView,home:homeView,review:reviewView,prefs:prefsView,settings:settingsView})[V.tab](add);
+ const me=btn('Account Settings',()=>go({tab:'settings',sub:''}),['settings','prefs'].includes(V.tab)?'sel':'');me.insertAdjacentHTML('afterbegin',PERSON);
  nav.replaceChildren(btn('⌂ Home',home,V.tab==='home'?'sel':''),btn('★ Review',()=>go({tab:'review',id:null}),V.tab==='review'?'sel':''),me)}
 function splash(){const d=el('div',{id:'splash',role:'button',tabIndex:0,ariaLabel:'Yay or Nay? Tap to continue'},el('img',{src:LOGO,alt:''}),el('h1',{textContent:'Worth buying? You decide.',style:'white-space:nowrap;font-size:clamp(18px,6.4vw,28px)'}),txt('Discover it. Rate it. Compare it.','tag'),txt('Review it.','tag'));
  d.style.cssText='position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity .4s;cursor:pointer';
@@ -1075,7 +1098,7 @@ compareView=add=>{const a=byId(V.cmp);a.forEach(i=>sync(i.c,i.s));add(slots(a));
   ['Your vote',i=>myv(i)===1?'Yay':myv(i)===-1?'Nay':'Not voted'],['Your stars',i=>myStars(i)?'★ '+myStars(i):'Not rated']];
  add(el('div',{className:'wide'},el('table',null,el('tr',null,el('th'),a.map(i=>el('th',{textContent:i.name}))),rows.map(([l,f])=>el('tr',null,el('th',{textContent:l}),a.map(i=>el('td',{textContent:f(i)})))))),
   txt('A lower Yay percentage does not by itself make a product worse. Price, purpose and your needs matter.','m'),
-  btn('Save comparison',()=>{if(!member())return join();const k=[...V.cmp].sort().join();S.comparisons=S.comparisons||[];if(!S.comparisons.some(c=>[...c].sort().join()===k))S.comparisons.push([...V.cmp]);save();V.note='Saved. It is listed below and in My Activity.';draw()},'buy'),V.note&&txt(V.note),
+  btn('Save comparison',()=>{if(!member())return join();const k=[...V.cmp].sort().join();S.comparisons=S.comparisons||[];if(!S.comparisons.some(c=>[...c].sort().join()===k))S.comparisons.push([...V.cmp]);save();V.note='Saved. It is listed below and in My Account.';draw()},'buy'),V.note&&txt(V.note),
   btn('Clear comparison',()=>{V.cmp=[];draw()}),savedCmp())};
 /* Review tab: Reviews on the left, Compare on the right. Favorites use the review_likes table, which only the member can read. */
 const RV={list:'latest',at:0,who:null,busy:false,err:'',fav:new Set(),favs:[],mine:[],latest:[]};
@@ -1249,9 +1272,12 @@ function profileCard(){const card=el('div',{className:'card center'},txt('Loadin
 const barRow=(l,n,max,cls)=>el('div',{className:'hrow'+(cls||'')},el('span',{textContent:l}),(b=>{b.firstChild.style.width=(max?Math.round(100*n/max):0)+'%';return b})(el('span',{className:'hb',ariaHidden:'true'},el('i'))),el('span',{textContent:n}));
 const tiles3=a=>el('div',{className:'tiles3'},a.map(([n,l])=>el('div',{className:'card'},el('b',{textContent:n}),txt(l,'m'))));
 const LEVELS=[[5,'Contributor'],[25,'Regular'],[100,'Top Contributor']];
-function accountPage(){const box=el('div',null,txt('Loading your numbers…','m center')),u=S.user;
- const load=async()=>{let d,p={},boss=false;try{[d,[p],boss]=await Promise.all([rpc('my_stats'),rpc('my_profile'),rpc('is_admin').catch(()=>false)]);if(!d||!d.stars)throw new Error('Sign in again and retry.')}catch(e){return box.replaceChildren(txt('Could not load your numbers: '+e.message,'warn'),btn('Try again',load,'wfull'))}
-  p=p||{};const votes=d.yays+d.nays,next=LEVELS.find(([n])=>d.points<n),likes=d.points+d.review_likes,streak=S.streak&&Date.now()-new Date(S.streak.d+'T00:00')<1728e5?S.streak.n:0,most=Math.max(...d.stars),peak=Math.max(...d.weeks),total=votes+d.ratings+d.reviews+d.comments;
+let ACCT={};
+function accountPage(){const box=el('div',null,txt('Loading your numbers…','m center')),u=S.user;let friends;
+ const load=async()=>{const who=session.id;let d,p={},boss=false;try{[d,[p],boss]=await Promise.all([rpc('my_stats'),rpc('my_profile'),rpc('is_admin').catch(()=>false),loadMine().catch(()=>{}),loadReviews()]);if(!d||!d.stars)throw new Error('Sign in again and retry.')}catch(e){return box.replaceChildren(txt('Could not load your numbers: '+e.message,'warn'),btn('Try again',load,'wfull'))}
+  ACCT={who,at:Date.now(),d,p:p||{},boss};paint()};
+ const paint=()=>{const{d,p,boss}=ACCT;friends=friends||invite();
+  const votes=d.yays+d.nays,next=LEVELS.find(([n])=>d.points<n),likes=d.points+d.review_likes,streak=S.streak&&Date.now()-new Date(S.streak.d+'T00:00')<1728e5?S.streak.n:0,most=Math.max(...d.stars),peak=Math.max(...d.weeks),total=votes+d.ratings+d.reviews+d.comments;
   const card=(t,...k)=>el('div',{className:'card'},el('b',{textContent:t}),...k);
   box.replaceChildren(...[
    el('div',{className:'card'},el('div',{className:'me1'},face({username:u.username,color:p.color,avatar:p.avatar},true),el('div',null,el('h2',{textContent:u.username}),boss===true&&el('span',{className:'chip',textContent:'Admin'}),txt(level(d.points),'tag'),txt('Member since '+new Date(d.joined).toLocaleDateString(undefined,{month:'long',year:'numeric'}),'m'))),
@@ -1266,9 +1292,9 @@ function accountPage(){const box=el('div',null,txt('Loading your numbers…','m 
    total&&card('Your last 8 weeks',txt('Votes, ratings, reviews and comments each week.','m'),el('div',{className:'wk',role:'img',ariaLabel:'Activity by week, oldest first: '+d.weeks.join(', ')},d.weeks.map((n,k)=>{const i=el('i');i.style.height=(peak?Math.round(78*n/peak):0)+'px';return el('div',{className:n?'':'z'},el('span',{textContent:n||''}),i,el('span',{className:'m',textContent:k===7?'Now':(7-k)+'w'}))}))),
    d.cats.length&&card('Your top categories',d.cats.map(([c,n])=>barRow((ICON[c]||'')+' '+c,n,d.cats[0][1]))),
    d.reviews&&txt(d.checked+' of your '+plural(d.reviews,'review')+' '+(d.reviews===1&&d.checked!==1?'has':'have')+' a checked purchase.','m center'),
-   card('Friends who joined from your invite: '+d.friends,btn('Invite friends',page('invite'),'wfull gap')),
-   btn('See my full activity list',()=>go({tab:'me'}),'wfull'),txt('Only you can see this page.','m center')].flat().filter(Boolean))};
- if(live())load();else box.replaceChildren(txt('Your numbers show here once you are online.','m'));return box}
+   card('Invite friends',friends),...activityLists()].flat().filter(Boolean))};
+ if(!live()){box.replaceChildren(txt('Your numbers show here once you are online.','m'));return box}
+ if(ACCT.d&&session&&ACCT.who===session.id){paint();if(Date.now()-ACCT.at>20000)load()}else load();return box}
 const planCard=()=>el('div',{className:'card'},el('h2',{textContent:'Supporter membership'}),txt('Planned. Not on sale yet, and nothing is charged.','warn'),
  txt(PRICE.month+' or '+PRICE.year+'.'),txt('• Your comments can appear in a labeled Supporter spotlight'),txt('• A Supporter badge on your profile'),txt('• You help pay for the app'),
  txt('Profiles, pictures, comments and likes stay free. Paying never changes votes, scores or review order.','m'));
@@ -1299,5 +1325,5 @@ draw=()=>{const a=document.activeElement,inside=a&&a!==document.body&&(app.conta
  lastPlace=p;if(V.note&&V.note!==lastNote)say(V.note);lastNote=V.note};
 const quietCast=cast;cast=(i,n,stay)=>{quietCast(i,n,stay);if(member())say(myv(i)?'You voted '+(myv(i)===1?'Yay':'Nay')+' on '+i.name:'Vote removed from '+i.name)};
 loadCustom();setTheme();applyOpt();if(opt('splash')!==false)splash();if(opt('start')==='vote'&&!location.hash)V.tab='vote';V.max=(S.prefs||{}).budget||'';
-{const a=new URLSearchParams(location.hash.slice(1));V.ref=(a.get('ref')||'').slice(0,20);V.link=a.get('item')||'';if(V.ref||V.link)history.replaceState(null,'',location.pathname+location.search)}if(live())resume().then(loadTrending);else draw();
+{const a=new URLSearchParams(location.hash.slice(1));V.ref=(a.get('ref')||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12);V.link=a.get('item')||'';if(V.ref||V.link)history.replaceState(null,'',location.pathname+location.search);if(V.ref&&!S.user){V.auth='signup';invited(V.ref)}}if(live())resume().then(loadTrending);else draw();
 </script></body></html>
