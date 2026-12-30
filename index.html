@@ -226,7 +226,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let V={tab:'home',c:null,s:null,m:null,id:null,q:'',note:'',sort:'Best overall',who:'All',max:'',cmp:[],wipe:false};
 const app=document.getElementById('app'),nav=document.getElementById('nav');
 /* ---------- Languages. English is the default and is written in the code. Other languages live in /lang/<code>.json and are swapped in as the page is drawn. ---------- */
-const LANGS=[['en','English','English'],['es','Español','Spanish'],['fr','Français','French'],['pt','Português','Portuguese'],['de','Deutsch','German'],['zh','简体中文','Chinese, Simplified'],['hi','हिन्दी','Hindi'],['ar','العربية','Arabic'],['ja','日本語','Japanese'],['tl','Filipino','Filipino'],['ko','한국어','Korean']];
+const LANGS=[['en','English','English'],['es','Español','Spanish'],['fr','Français','French'],['pt','Português','Portuguese'],['de','Deutsch','German'],['zh','简体中文','Chinese, Simplified'],['hi','हिन्दी','Hindi'],['ar','العربية','Arabic'],['ja','日本語','Japanese'],['tl','Filipino','Filipino'],['ko','한국어','Korean'],['it','Italiano','Italian'],['nl','Nederlands','Dutch'],['ru','Русский','Russian'],['vi','Tiếng Việt','Vietnamese'],['tr','Türkçe','Turkish'],['id','Bahasa Indonesia','Indonesian'],['pl','Polski','Polish']];
 const RTL=['ar','he','fa','ur'],LKEY='yaynay-lang';let LANG='en',WORDS=null;try{const x=localStorage.getItem(LKEY);if(LANGS.some(l=>l[0]===x))LANG=x}catch(e){}
 const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 /* {n} stands for a number, {a} {b} {c} for a name or phrase */
@@ -251,7 +251,7 @@ langWatch.observe(document.documentElement,{subtree:true,childList:true,characte
 {const D=Date.prototype;for(const k of['toLocaleDateString','toLocaleString','toLocaleTimeString']){const o=D[k];D[k]=function(l,x){return o.call(this,l||(LANG==='en'?undefined:LANG),x)}}}
 async function setLang(c){if(c!=='en'){const r=await fetch('lang/'+c+'.json?v='+LANGV);if(!r.ok)throw new Error('That language could not load. Check your connection and try again.');const d=await r.json();LANG=c;useWords(d)}else WORDS=null;
  LANG=c;try{localStorage.setItem(LKEY,c)}catch(e){}const h=document.documentElement;h.lang=c;h.dir=RTL.includes(c)?'rtl':'ltr';h.classList.remove('langwait');putAll(document.body)}
-const LANGV=5;
+const LANGV=6;
 if(LANG!=='en'){document.documentElement.classList.add('langwait');const c=LANG;setLang(c).catch(()=>{document.documentElement.classList.remove('langwait')})}
 /* the picker: every language in its own words, with the English name beside it */
 function langPick(){const e=el('select',{ariaLabel:'Language'},LANGS.map(([c,n,en])=>el('option',{value:c,textContent:c==='en'?n:n+' ('+en+')'})));e.setAttribute('translate','no');e.value=LANG;const err=txt('','warn');err.setAttribute('role','status');
