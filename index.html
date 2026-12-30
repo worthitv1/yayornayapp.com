@@ -675,13 +675,13 @@ async function call(path,body,method,token,extra){
  const r=await fetch(BACKEND.url+path,{method:method||'POST',headers:{apikey:BACKEND.key,Authorization:'Bearer '+(token||BACKEND.key),'Content-Type':'application/json',...extra},body:body?JSON.stringify(body):undefined});
  const t=await r.text(),d=t?JSON.parse(t):{};
  if(!r.ok){const e=new Error(/captcha/i.test(d.msg||'')?'The security check did not go through. Refresh the page and try again.':d.msg||d.error_description||d.message||'Something went wrong. Try again.');e.status=r.status;throw e}return d}
-const blank=()=>({items:S.items,ups:{},hidden:{},rank:{},stars:{},about:null,saved:{},models:S.models,custom:S.custom,trend:S.trend,recent:[],comparisons:[],owned:{},requests:[],prefs:{},country:'',state:'',city:'',theme:S.theme});
+const blank=()=>({items:S.items,ups:{},hidden:{},rank:{},stars:{},about:null,newAbout:null,saved:{},models:S.models,custom:S.custom,trend:S.trend,recent:[],comparisons:[],owned:{},requests:[],prefs:{},country:'',state:'',city:'',theme:S.theme});
 function adopt(d){const u=d.user,m=u.user_metadata||{};V.adult=false;
  if(!(u.email_confirmed_at||u.confirmed_at))throw new Error('Verify your email first, then sign in.');
  keep({access:d.access_token,refresh:d.refresh_token,expires:Date.now()+(d.expires_in||3600)*1000,id:u.id});
  if(S.owner&&S.owner!==u.id)S=Object.assign(S,blank(),{user:null});
  S.owner=u.id;S.out=false;V.gwhy='';S.guest=false;
- S.user=Object.assign({onboarded:false},S.user,{email:u.email,nopass:!!(u.app_metadata&&u.app_metadata.providers&&!u.app_metadata.providers.includes('email')),username:m.username||u.email.split('@')[0],first:m.first_name||'',last:m.last_name||'',joined:new Date(u.created_at||Date.now()).toLocaleDateString(),verified:true});save();setTimeout(()=>{countVisit();loadAbout();loadExtras()})}
+ S.user=Object.assign({onboarded:false},S.user,{email:u.email,nopass:!!(u.app_metadata&&u.app_metadata.providers&&!u.app_metadata.providers.includes('email')),username:m.username||u.email.split('@')[0],first:m.first_name||'',last:m.last_name||'',joined:new Date(u.created_at||Date.now()).toLocaleDateString(),verified:true});if(m.about)S.newAbout=m.about;save();setTimeout(()=>{countVisit();loadAbout();loadExtras()})}
 const useMailed=async()=>{try{const d=await call('/auth/v1/verify',mailed);mailed=null;return d}catch(e){throw new Error(e.status===403||e.status===401?'That link expired or was already used. Go back and ask for a new one.':e.message)}};
 addEventListener('hashchange',()=>{if(live()&&/token_hash=/.test(location.hash))resume()});
 /* Continue with Google. The page goes to Google and comes back with a signed note saying who the person is. The one-time codes make sure that note was made for this visit. */
@@ -842,15 +842,15 @@ function authView(add){const a=V.auth||'welcome',back=backBar(()=>go({auth:backT
   btn('Create Account',()=>go({auth:'signup'}),'buy wfull'),btn('Sign In',()=>go({auth:'signin'}),'wfull gap'),btn('Browse without an account',()=>go({auth:null,tab:'home'}),'wfull gap'),txt('A free account is needed to vote, review or save.','m center'),note,legal);
  if(a==='signup'){
   const first=field2('First name','text','given-name',40),last=field2('Last name','text','family-name',40),user=field2('Public username','text','username',20),mail=field2('Email','email','email'),
-   p1=field2('Password (10 or more characters)','password','new-password'),p2=field2('Confirm password','password','new-password'),ok=el('input',{type:'checkbox'}),code=field2('Invite code (optional)','text','off',12);code.value=refCode();code.autocapitalize='none';
+   p1=field2('Password (10 or more characters)','password','new-password'),p2=field2('Confirm password','password','new-password'),ok=el('input',{type:'checkbox'}),code=field2('Invite code (optional)','text','off',12);code.value=refCode();code.autocapitalize='none';const me=aboutPicks();
   user.autocapitalize='none';
-  add(back,langPick(),head('Create your account'),note,googleBtn(),form([first,last,user,mail,live()&&[p1,p2,code,txt('If a friend invited you, they will see your nickname and the day you joined.','m')],el('label',{className:'check'},ok,el('span',{textContent:'I am 13 or older and accept the Terms of Service and Privacy Policy'}))].flat().filter(Boolean),'Create Account',async()=>{
+  add(back,langPick(),head('Create your account'),note,googleBtn(),form([first,last,user,mail,live()&&[p1,p2,code,txt('If a friend invited you, they will see your nickname and the day you joined.','m'),el('b',{className:'gap',textContent:'About you'}),txt(aboutNote,'m'),...me.box],el('label',{className:'check'},ok,el('span',{textContent:'I am 13 or older and accept the Terms of Service and Privacy Policy'}))].flat().filter(Boolean),'Create Account',async()=>{
    const f=first.value.trim(),l=last.value.trim(),u=user.value.trim(),m=mail.value.trim();
    if(!f||!l)return'Enter your first and last name.';if(!/^[A-Za-z0-9_]{3,20}$/.test(u))return'Username: 3 to 20 letters, numbers or _.';
    if(!okMail(m))return'Enter a valid email address.';
    if(live()){if(p1.value.length<10)return'Password needs at least 10 characters.';if(p1.value!==p2.value)return'Passwords do not match.'}
    if(!ok.checked)return'Accept the terms to continue.';
-   if(live()){const d=await api('/auth/v1/signup?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:m,password:p1.value,data:{username:u,first_name:f,last_name:l,terms_accepted_at:new Date().toISOString(),ref:code.value.trim().toLowerCase()||undefined}});
+   if(live()){const d=await api('/auth/v1/signup?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:m,password:p1.value,data:{username:u,first_name:f,last_name:l,terms_accepted_at:new Date().toISOString(),ref:code.value.trim().toLowerCase()||undefined,about:me.value()}});
     if(d.access_token){adopt(d);go({auth:null,tab:'home'})}else go({auth:'check',mail:m});return}
    S=Object.assign(S,blank(),{user:{first:f,last:l,username:u,email:m,joined:today(),onboarded:false,since:Date.now()},out:false,guest:false});save();go({auth:null,tab:'home'})}),legal);return}
  if(a==='check')return add(back,head('Check your email'),txt('We sent a verification link to '+V.mail+'. Open it on this phone, and you are in. Not there after a minute? Check spam or junk.','center'),btn('Sign In',()=>go({auth:'signin'}),'buy wfull'),btn('Send the email again',()=>go({auth:'resend',why:''}),'wfull gap'));
@@ -865,12 +865,12 @@ function authView(add){const a=V.auth||'welcome',back=backBar(()=>go({auth:backT
  if(a==='recover'){const mail=field2('Email','email','email');return add(back,head('Reset password'),form([mail],'Send reset link',async()=>{if(!okMail(mail.value.trim()))return'Enter a valid email address.';
    await api('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:mail.value.trim()});return'If that email has an account, a reset link is on its way. Not there after a minute? Check spam or junk.'}))}
  if(a==='finish'){if(!fresh)return go({auth:'signin'});const m=fresh.user.user_metadata||{},full=(m.full_name||m.name||'').trim().split(/\s+/),nick=field2('Public username','text','username',20),first=field2('First name','text','given-name',40),last=field2('Last name','text','family-name',40),code=field2('Invite code (optional)','text','off',12),ok=el('input',{type:'checkbox'});
-  first.value=(full[0]||'').slice(0,40);last.value=full.slice(1).join(' ').slice(0,40);nick.autocapitalize='none';code.value=refCode();code.autocapitalize='none';
-  return add(back,langPick(),head('One last step'),txt('Pick the nickname people will see. Your name and email stay private.','center'),form([nick,first,last,code,txt('If a friend invited you, they will see your nickname and the day you joined.','m'),el('label',{className:'check'},ok,el('span',{textContent:'I am 13 or older and accept the Terms of Service and Privacy Policy'}))],'Create Account',async()=>{
+  first.value=(full[0]||'').slice(0,40);last.value=full.slice(1).join(' ').slice(0,40);nick.autocapitalize='none';code.value=refCode();code.autocapitalize='none';const me=aboutPicks();
+  return add(back,langPick(),head('One last step'),txt('Pick the nickname people will see. Your name and email stay private.','center'),form([nick,first,last,code,txt('If a friend invited you, they will see your nickname and the day you joined.','m'),el('b',{className:'gap',textContent:'About you'}),txt(aboutNote,'m'),...me.box,el('label',{className:'check'},ok,el('span',{textContent:'I am 13 or older and accept the Terms of Service and Privacy Policy'}))],'Create Account',async()=>{
    const n=nick.value.trim(),f=first.value.trim(),l=last.value.trim();
    if(!/^[A-Za-z0-9_]{3,20}$/.test(n))return'Nickname: 3 to 20 letters, numbers or _. No spaces.';if(!f||!l)return'Enter your first and last name.';if([n,f,l].some(RUDE))return NOPE;if(!ok.checked)return'Accept the terms to continue.';
    try{await call('/rest/v1/rpc/finish_signup',{p_username:n,p_first:f,p_last:l,p_ref:code.value.trim().toLowerCase()||null},'POST',fresh.access_token)}catch(e){return e.status===409?'That nickname is taken. Try another one.':e.message}
-   const u=await call('/auth/v1/user',{data:{username:n,first_name:f,last_name:l,terms_accepted_at:new Date().toISOString()}},'PUT',fresh.access_token);
+   const u=await call('/auth/v1/user',{data:{username:n,first_name:f,last_name:l,terms_accepted_at:new Date().toISOString(),about:me.value()}},'PUT',fresh.access_token);
    adopt({...fresh,user:u});fresh=null;go({auth:null,tab:'home'})}),legal)}
  if(a==='confirm')return add(back,head('Confirm your email'),txt('Tap the button to finish.','center'),form([],'Confirm my email',async()=>{const d=await useMailed();if(!d.access_token)return'Almost done. Open the link we sent to your other email too.';adopt(d);go({auth:null,tab:'home'})}));
  if(a==='newpass'){const p1=field2('New password (10 or more characters)','password','new-password'),p2=field2('Confirm password','password','new-password');
@@ -1405,17 +1405,19 @@ async function countVisit(){if(!live())return;const k=dayKey()+(session?'+':'');
  const kind=phoneKind(),device=kind==='android'?'Android':kind==='ios'?(/iphone|ipod/i.test(navigator.userAgent)?'iPhone':'iPad'):'Computer';let country=null;
  try{const t=await (await fetch('/cdn-cgi/trace')).text(),m=/^loc=([A-Z]{2})$/m.exec(t);if(m)country=m[1]}catch(e){}
  try{await rpc('visit',{p_visitor:S.visitor,p_device:device,p_country:country,p_source:cameFrom()})}catch(e){S.counted='';save()}}
-/* Optional questions about the member. Skipping is always fine, and answers can be changed or cleared in Profile. */
-async function loadAbout(){if(!live()||!session||S.about)return;try{const[a]=await get('/rest/v1/demographics?select=gender,age_band,region');S.about=a||{ask:true};save();if(S.about.ask&&V.tab==='home'&&!V.c&&!V.q&&!V.auth&&!document.activeElement?.matches('input,textarea,select'))draw()}catch(e){}}
-function aboutForm(done){const a=S.about||{},pick=(label,opts,v)=>{const e=el('select',{ariaLabel:label},[el('option',{value:'',textContent:label+': rather not say'}),...opts.map(([k,l])=>el('option',{value:k,textContent:l}))]);e.value=v||'';return e},
- g=pick('Gender',[['male','Male'],['female','Female'],['other','Other']],a.gender),y=pick('Age',['13-17','18-24','25-34','35-44','45-54','55-64','65+'].map(x=>[x,x]),a.age_band),w=pick('State',[...ST.map(x=>[x,x]),['Outside US','Outside the US']],a.region),err=txt('','warn');err.role='alert';
- const send1=btn('Save',async()=>{send1.disabled=true;const v={gender:g.value||null,age_band:y.value||null,region:w.value||null};try{await api('/rest/v1/demographics?on_conflict=user_id',v,'POST',session.access,{Prefer:'resolution=merge-duplicates'});S.about=v;save();done?done():(V.note='Saved.',draw())}catch(e){err.textContent='Not saved: '+e.message;send1.disabled=false}},'buy wfull gap');
- return el('div',null,g,y,w,err,send1)}
+/* Optional questions about the member, asked once on the sign-up page. Skipping is always fine, and answers can be changed or cleared in Profile. */
+async function loadAbout(){if(!live()||!session||S.about)return;try{let[a]=await get('/rest/v1/demographics?select=gender,age_band,region');const w=S.newAbout;
+ if(!a&&w&&(w.gender||w.age_band||w.region)){a={gender:w.gender||null,age_band:w.age_band||null,region:w.region||null};await saveAbout(a)}
+ if(w){delete S.newAbout;api('/auth/v1/user',{data:{about:null}},'PUT',session.access).catch(()=>{})}S.about=a||{skip:true};save()}catch(e){}}
+function aboutPicks(a={}){const pick=(label,opts,v)=>{const e=el('select',{ariaLabel:label},[el('option',{value:'',textContent:label+': rather not say'}),...opts.map(([k,l])=>el('option',{value:k,textContent:l}))]);e.value=v||'';return e},
+ g=pick('Gender',[['male','Male'],['female','Female'],['other','Other']],a.gender),y=pick('Age',['13-17','18-24','25-34','35-44','45-54','55-64','65+'].map(x=>[x,x]),a.age_band),w=pick('State',[...ST.map(x=>[x,x]),['Outside US','Outside the US']],a.region);
+ return{box:[g,y,w],value:()=>({gender:g.value||null,age_band:y.value||null,region:w.value||null})}}
+const saveAbout=v=>api('/rest/v1/demographics?on_conflict=user_id',v,'POST',session.access,{Prefer:'resolution=merge-duplicates'});
+function aboutForm(){const k=aboutPicks(S.about||{}),err=txt('','warn');err.role='alert';
+ const send1=btn('Save',async()=>{send1.disabled=true;const v=k.value();try{await saveAbout(v);S.about=v;save();V.note='Saved.';draw()}catch(e){err.textContent='Not saved: '+e.message;send1.disabled=false}},'buy wfull gap');
+ return el('div',null,...k.box,err,send1)}
 const aboutNote='Optional. This helps us know who uses Yay or Nay. We only use totals, and nobody else can see your answers.';
 const aboutCard=()=>live()&&el('div',{className:'card'},el('b',{textContent:'About you'}),txt(aboutNote,'m'),aboutForm());
-const askHome=homeView;
-homeView=add=>{askHome(add);if(!member()||!S.about||!S.about.ask||V.c||V.id||V.all||V.group||V.q)return;const at=app.querySelector('.reel,.shelf');if(!at)return;
- at.after(el('div',{className:'card'},el('b',{textContent:'Quick question about you'}),txt(aboutNote,'m'),aboutForm(()=>{say('Thank you');draw()}),btn('No thanks',()=>{S.about={skip:true};save();draw()},'textlink')))};
 /* The owner gets a door to the master dashboard. The server decides who that is and refuses everyone else. */
 let OWNER={};
 function ownerRow(){if(!live()||!session)return null;if(OWNER.who!==session.id){OWNER={who:session.id,yes:false};rpc('is_owner').then(y=>{if(y===true){OWNER.yes=true;if(V.tab==='settings'&&!V.sub)draw()}}).catch(()=>{OWNER={}})}
@@ -1493,8 +1495,7 @@ homeView=add=>{earnHome(add);if(V.id||V.all||V.group||V.q)return;if(V.c){const h
  const at=[...app.querySelectorAll('h2')].find(x=>enText(x)==='Discover by category');if(!at)return;
  at.before(adSlot('home',{p_state:S.state||null,p_city:S.city||null}));loadOffers();
  if(OFFERS.length){const n=OFFERS.filter(p=>!p.mine),mineFirst=[...n].sort((a,b)=>((S.extras||{}).wants||[]).includes(b.kind)-((S.extras||{}).wants||[]).includes(a.kind));if(n.length)at.before(h2('Offers from brands'),offerCard(mineFirst[0]),n.length>1?btn('See all '+n.length+' offers',()=>member()?go({tab:'settings',sub:'extras'}):join(),'wfull gap'):'')}
- const g=googleAd();if(g)add(g);
- if(member()&&live()&&isOn('email')&&S.extras&&S.extras.new&&S.about&&!S.about.ask){const b=el('div',{className:'card'},el('b',{textContent:'Want the weekly Top Yays?'}),txt('One short email a week with what members loved. It may include one labeled sponsor. You can turn it off at any time in Account Settings.','m'),btn('Yes, email me',async()=>{try{await saveExtras({email:true});V.note='';draw();say('You are on the list')}catch(e){b.append(txt('Not saved: '+e.message,'warn'))}},'buy wfull gap'),btn('No thanks',async()=>{try{await saveExtras({email:false})}catch(e){}draw()},'textlink'));const t=app.querySelector('.reel,.shelf');if(t)t.after(b)}};
+ const g=googleAd();if(g)add(g);};
 /* reviews by people who got the product free say so everywhere */
 const GIFTS={};
 async function loadGifts(ids){if(!CFG.gifts||!ids.length)return;try{for(const g of await rpc('gifted_reviews',{p_items:ids}))GIFTS[g.review_id]=g.sponsor;for(const i of S.items)for(const r of i.reviews)if(r.rid&&GIFTS[r.rid])r.gift=GIFTS[r.rid]}catch(e){}}
