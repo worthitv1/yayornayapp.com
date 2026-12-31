@@ -230,7 +230,7 @@ const FIRST=['First vote!','You’re first!','Nobody beat you!','First one in!',
 function verdict(i,n,t){const r=pct(t,n),alone=!(t.y+t.n),g=member();ui.vw.textContent=i.name;
  if(alone){ui.vb.className='t';ui.vb.textContent=tr(g?FIRST[(C.findIndex(c=>c.id===i.id)+FIRST.length)%FIRST.length]:'No votes yet');ui.vl.textContent=g?'You said '+(n>0?'YAY':'NAY'):'Yours would be the first';ui.vs.textContent=g?'See tomorrow if anyone agrees':'';ui.vd.style.setProperty('--c',n>0?'#1fc863':'#ff3b2f');gauge.to={o:0,y:n>0?1:0,n:n<0?1:0}}
  else{ui.vb.className='';ui.count={a:T,to:r.p};ui.vb.textContent='0%';ui.vl.textContent='say YAY';const w=crowd(t,n);ui.vs.textContent=r.p===50?'Split right down the middle':Math.abs(r.p-50)<=3?'Almost an even split':w?'You’re with the crowd':'You see it differently';ui.vd.style.setProperty('--c',r.p>=50?'#1fc863':'#ff3b2f');gauge.to={o:0,y:r.p/100,n:1-r.p/100}}
- say('You voted '+(n>0?'Yay':'Nay')+' on '+i.name+'. '+(alone?ui.vb.textContent:r.p+'% say YAY')+'. '+ui.vs.textContent);
+ say([tr('You voted '+(n>0?'Yay':'Nay')+' on '+i.name+'.'),(alone?ui.vb.textContent:tr(r.p+'% say YAY')).replace(/[.!]*$/,'.'),tr(ui.vs.textContent)].join(' '));
  fit(ui.vb,400);vd(1);after(.55,()=>{if(!alone&&crowd(t,n)){burst(590,250,0,26)}else if(alone&&g)burst(590,250,0,30)},'go')}
 const vd=o=>{ui.vo=o;if(!o)ui.count=null};
 /* the finished card carries its result */
