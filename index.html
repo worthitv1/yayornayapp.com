@@ -427,10 +427,10 @@ function collections(){const vis=S.items.filter(visible),proven=vis.filter(i=>ra
  if(!proven.length)out.push(txt('“Top Yays” and “Best under” lists appear once products have 5 real reviews.','m center'));
  return out}
 /* Reels: rows of products that keep rolling left to right and loop forever. Touch, hover or keyboard focus holds them; swipe spins them. */
-const REELS={},STEP=160;let reeling=0,reelLast=0;
+const REELS={};let STEP=160,HALF=75,reeling=0,reelLast=0;
 const reelsOff=()=>opt('reels')===false,calm=matchMedia('(prefers-reduced-motion: reduce)');
 function reel(name,speed,make){const set=make();if(!set.length)return null;if(set.length<2||calm.matches)return el('div',{className:'shelf'},set);
- const n=set.length,w=n*STEP,copies=Math.max(2,Math.ceil(1100/w)+1),cards=[...set];
+ const n=set.length,w=n*STEP,copies=Math.max(2,Math.ceil(Math.max(1100,STEP>160?1500:0)/w)+1),cards=[...set];
  for(let k=1;k<copies;k++)for(const c of make()){c.tabIndex=-1;c.setAttribute('aria-hidden','true');cards.push(c)}
  const track=el('div',{className:'track'},cards),box=el('div',{className:'reel'},track),old=REELS[name],R=REELS[name]={box,track,cards,n,w,speed,x:old?old.x%w:-w+20,v:0,rest:0,seen:true,mid:null};
  let d=null,moved=false;
@@ -441,7 +441,7 @@ function reel(name,speed,make){const set=make();if(!set.length)return null;if(se
  box.onpointerup=up;box.onpointercancel=up;box.addEventListener('click',e=>{if(moved){e.preventDefault();e.stopPropagation();moved=false}},true);
  box.onpointerenter=e=>{if(e.pointerType==='mouse')R.hover=true};box.onpointerleave=()=>{R.hover=false};
  box.addEventListener('wheel',e=>{if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();R.x-=e.deltaX;R.rest=performance.now()+900}},{passive:false});
- box.onfocusin=null;box.addEventListener('focusin',e=>{const k=cards.indexOf(e.target.closest('.mini'));if(k>=0&&e.target.matches(':focus-visible')){R.x=box.clientWidth/2-k*STEP-75;R.keep=true}});box.addEventListener('focusout',()=>{R.keep=false});box.addEventListener('scroll',()=>{box.scrollLeft=0});
+ box.onfocusin=null;box.addEventListener('focusin',e=>{const k=cards.indexOf(e.target.closest('.mini'));if(k>=0&&e.target.matches(':focus-visible')){R.x=box.clientWidth/2-k*STEP-HALF;R.keep=true}});box.addEventListener('focusout',()=>{R.keep=false});box.addEventListener('scroll',()=>{box.scrollLeft=0});
  if(window.IntersectionObserver)new IntersectionObserver(a=>{R.seen=a[a.length-1].isIntersecting}).observe(box);
  if(!reeling)reeling=requestAnimationFrame(rollReels);return box}
 function rollReels(now){const dt=Math.min(50,now-(reelLast||now))/1000;reelLast=now;let any=false;
@@ -450,7 +450,7 @@ function rollReels(now){const dt=Math.min(50,now-(reelLast||now))/1000;reelLast=
   if(!R.keep){while(R.x>0)R.x-=R.w;while(R.x<=-R.w)R.x+=R.w}
   R.track.style.transform='translate3d('+R.x.toFixed(2)+'px,0,0)';
   const W=R.box.clientWidth,h=W/2;let best=null,bd=1e9;R.drawn=true;
-  for(let j=0;j<R.cards.length;j++){const o=R.x+j*STEP+75-h,a=Math.abs(o);if(a>h+STEP)continue;if(a<bd){bd=a;best=R.cards[j]}
+  for(let j=0;j<R.cards.length;j++){const o=R.x+j*STEP+HALF-h,a=Math.abs(o);if(a>h+STEP)continue;if(a<bd){bd=a;best=R.cards[j]}
    const t=Math.max(-1,Math.min(1,o/Math.max(h,220)));R.cards[j].style.transform='perspective(700px) rotateY('+(-t*34).toFixed(1)+'deg) scale('+(1.04-Math.abs(t)*.16).toFixed(3)+')'}
   if(best!==R.mid){R.mid&&R.mid.classList.remove('mid');best&&best.classList.add('mid');R.mid=best}}
  reeling=any?requestAnimationFrame(rollReels):0;if(!any)reelLast=0}
@@ -1500,5 +1500,7 @@ homeView=add=>{earnHome(add);if(V.id||V.all||V.group||V.q)return;if(V.c){const h
 const GIFTS={};
 async function loadGifts(ids){if(!CFG.gifts||!ids.length)return;try{for(const g of await rpc('gifted_reviews',{p_items:ids}))GIFTS[g.review_id]=g.sponsor;for(const i of S.items)for(const r of i.reviews)if(r.rid&&GIFTS[r.rid])r.gift=GIFTS[r.rid]}catch(e){}}
 
+/* the big-screen look. Phones and tablets skip it */
+if(matchMedia('(min-width:1000px) and (hover:hover)').matches)document.head.append(el('script',{src:'desk.js?v=1'}));
 {const a=new URLSearchParams(location.hash.slice(1));V.ref=(a.get('ref')||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12);V.link=a.get('item')||'';if(V.ref||V.link)history.replaceState(null,'',location.pathname+location.search);if(V.ref&&!S.user){V.auth='signup';invited(V.ref)}}if(live())resume().then(()=>{loadTrending();countVisit();loadAbout();loadCfg()});else draw();
 </script></body></html>
