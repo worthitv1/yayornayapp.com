@@ -52,7 +52,7 @@ console.log('to bring in', Q.length, 'barcode photos and', W.length, 'Commons ph
 const keep = async (x, b) => { try { await put(x[0], b); ok++ } catch (e) { all.miss[x[0]] = 'bad picture'; no++ } if ((ok + no) % 1000 === 0) console.log(ok, 'in', no, 'missing', Math.round((Date.now() - T0) / 1000) + 's') };
 await Promise.all([
   ...[...Array(6)].map(async () => { while (Q.length && left() > 0 && !stop.q) { const x = Q.shift(); let b; for (const p of paths(x[2])) { b = await grab(`https://images.${HOST[x[1]]}.org/images/products/${p}/front_en.${x[3]}.400.jpg`); if (b === 403) { stop.q = 'refused'; break } if (b) break } if (stop.q) break; if (b) await keep(x, b); else if (b === null) { all.miss[x[0]] = 'not there'; no++ } await nap(40) } }),
-  (async () => { while (W.length && left() > 0 && !stop.w) { const x = W.shift(), b = await grab(x[2]); if (b === 403) { stop.w = 'refused'; break } if (b) await keep(x, b); else if (b === null) { all.miss[x[0]] = 'not there'; no++ } await nap(90) } })()
+  ...[...Array(2)].map(async () => { while (W.length && left() > 0 && !stop.w) { const x = W.shift(), b = await grab(x[2]); if (b === 403) { stop.w = 'refused'; break } if (b) await keep(x, b); else if (b === null) { all.miss[x[0]] = 'not there'; no++ } await nap(120) } })
 ]);
 flush(); fs.writeFileSync(DIR + 'all.json', JSON.stringify(all));
 console.log('PACKS', JSON.stringify({ photos: Object.keys(all.idx).length, brought: ok, missing: no, waiting: Q.length + W.length, stop, packs: all.packs.length, seconds: Math.round((Date.now() - T0) / 1000) }));
