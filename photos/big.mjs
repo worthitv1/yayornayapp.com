@@ -3,10 +3,10 @@
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const sharp = createRequire('/tmp/pt/')('sharp');
-const UA = 'YayOrNayPhotoImport/1.0 (https://yayornayapp.com; yayornayapp.hq@gmail.com) AI-Scraper', HOME = 'https://yayornayapp.com/photos/pk/', DIR = 'photos/pk/';
+const UA = 'YayOrNayPhotoImport/1.0 (https://yayornayapp.com; yayornayapp.hq@gmail.com) AI-Scraper', SET = process.env.SET || 'pk', HOME = 'https://yayornayapp.com/photos/' + SET + '/', DIR = 'photos/' + SET + '/';
 const T0 = Date.now(), MAX = +(process.env.PHOTO_MINUTES || 16) * 60e3, left = () => MAX - (Date.now() - T0), nap = ms => new Promise(r => setTimeout(r, ms));
 fs.mkdirSync(DIR, { recursive: true });
-const IN = JSON.parse(fs.readFileSync('photos/big-in.json', 'utf8'));                 // [[key, kind, code, rev] or [key, 'w', address]]
+const IN = JSON.parse(fs.readFileSync(process.env.LIST || 'photos/big-in.json', 'utf8'));                 // [[key, kind, code, rev] or [key, 'w', address]]
 let all = { packs: [], idx: {}, miss: {} };
 /* 1. what earlier builds already brought in */
 try {

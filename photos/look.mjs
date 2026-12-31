@@ -5,8 +5,9 @@ import { createRequire } from 'node:module';
 const need = createRequire('/tmp/pt/'), sharp = need('sharp');
 let T; try { T = need('@huggingface/transformers') } catch (e) { console.log('second way:', e.code || e.message); T = await import('file:///tmp/pt/node_modules/@huggingface/transformers/dist/transformers.node.mjs') }
 const { AutoTokenizer, AutoProcessor, CLIPTextModelWithProjection, CLIPVisionModelWithProjection, RawImage } = T;
-const T0 = Date.now(), MAX = +(process.env.LOOK_MINUTES || 14) * 60e3, HOME = 'https://yayornayapp.com/photos/c/', DIR = 'photos/pk/';
-const all = JSON.parse(fs.readFileSync(DIR + 'all.json', 'utf8')), N = JSON.parse(fs.readFileSync('photos/names.json', 'utf8'));      // key -> [name, kind, shelf]
+const T0 = Date.now(), MAX = +(process.env.LOOK_MINUTES || 14) * 60e3, HOME = 'https://yayornayapp.com/photos/c/';
+const all = { idx: {}, packs: [] }; for (const d of (process.env.SETS || 'pk').split(',')) try { const a = JSON.parse(fs.readFileSync('photos/' + d + '/all.json', 'utf8')), n = all.packs.length; for (const p of a.packs) all.packs.push('photos/' + d + '/' + p); for (const k in a.idx) { const v = a.idx[k]; v[0] += n; all.idx[k] = v } } catch (e) { console.log('no set', d) }
+const N = JSON.parse(fs.readFileSync('photos/names.json', 'utf8'));      // key -> [name, kind, shelf]
 let old = { r: {} }; try { const r = await fetch(HOME + 'look.json?x=' + T0); if (r.ok) old = await r.json() } catch (e) {}
 const id = 'Xenova/clip-vit-base-patch32', dtype = process.env.LOOK_TYPE || 'fp32';
 const tok = await AutoTokenizer.from_pretrained(id), txt = await CLIPTextModelWithProjection.from_pretrained(id, { dtype }), proc = await AutoProcessor.from_pretrained(id), vis = await CLIPVisionModelWithProjection.from_pretrained(id, { dtype });
@@ -21,7 +22,7 @@ const P = {
     ['a photo of a building', 'a company logo', 'a portrait of a person', 'a photo of people in a street', 'a photo of a landscape', 'a drawing or painting', 'a diagram or a map', 'a screenshot', 'a photo of a crowd at a trade show', 'a photo of a page of text', 'a black and white historical photo', 'the interior of a car', 'the rear of a car', 'a photo of a plant growing in a field', 'a photo of a flower', 'a photo of a shop front', 'a photo of a musician playing on stage', 'a photo of an athlete playing sports', 'a photo of a circuit board', 'a photo of a soldier', 'a photo of an animal']] };
 const V = {}; for (const k in P) V[k] = [...await words(P[k].flat())];
 const keys = Object.keys(all.idx).filter(k => N[k] && !old.r[k]), packs = {}; console.log('to look at', keys.length, 'done before', Object.keys(old.r).length);
-const read = k => { const [p, o, l] = all.idx[k], f = all.packs[p]; packs[f] = packs[f] || fs.readFileSync(DIR + f); return packs[f].subarray(o, o + l) };
+const read = k => { const [p, o, l] = all.idx[k], f = all.packs[p]; packs[f] = packs[f] || fs.readFileSync(f); return packs[f].subarray(o, o + l) };
 /* words for the names, by shelf, so a photo can be compared with other names on the same shelf */
 const by = {}; for (const k in all.idx) if (N[k]) (by[N[k][2]] = by[N[k][2]] || []).push(k);
 const E = {}; { const ks = Object.values(by).flat(), e = await words(ks.map(k => 'a photo of ' + N[k][0])); ks.forEach((k, i) => E[k] = e[i]) } console.log('names ready', Math.round((Date.now() - T0) / 1000) + 's');
