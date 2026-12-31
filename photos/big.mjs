@@ -8,12 +8,9 @@ const T0 = Date.now(), MAX = +(process.env.PHOTO_MINUTES || 16) * 60e3, left = (
 fs.mkdirSync(DIR, { recursive: true });
 const IN = JSON.parse(fs.readFileSync(process.env.LIST || 'photos/big-in.json', 'utf8'));                 // [[key, kind, code, rev] or [key, 'w', address]]
 let all = { packs: [], idx: {}, miss: {} };
-/* 1. what earlier builds already brought in */
-try {
-  const r = await fetch(HOME + 'all.json?x=' + T0); if (r.ok) all = await r.json();
-  for (const p of all.packs) { const q = await fetch(HOME + p + '?x=' + T0); if (!q.ok) throw new Error(p + ' ' + q.status); fs.writeFileSync(DIR + p, Buffer.from(await q.arrayBuffer())) }
-  console.log('kept', all.packs.length, 'packs,', Object.keys(all.idx).length, 'photos');
-} catch (e) { console.log('starting fresh:', e.message); all = { packs: [], idx: {}, miss: {} } }
+/* 1. what earlier builds already brought in. If it cannot be read, the build stops here, so a half-empty copy never replaces it. */
+const again = async (path, json) => { for (let k = 0; k < 7; k++) { try { const r = await fetch(HOME + path + '?x=' + Date.now(), { signal: AbortSignal.timeout(90000) }); if (r.status === 404 && json) return null; if (r.ok) return json ? await r.json() : Buffer.from(await r.arrayBuffer()); console.log('again:', path, r.status) } catch (e) { console.log('again:', path, e.message) } await nap(3000 * (k + 1)) } console.log('STOP: could not read ' + path); process.exit(1) };
+{ const old = await again('all.json', true); if (old) { all = old; for (const p of all.packs) fs.writeFileSync(DIR + p, await again(p)); console.log('kept', all.packs.length, 'packs,', Object.keys(all.idx).length, 'photos') } else if (SET === 'pk' && !process.env.FRESH) { console.log('STOP: the packs are not on the live site'); process.exit(1) } else console.log('starting fresh') }
 let buf = [], size = 0, n = all.packs.length;
 const flush = () => { if (!buf.length) return; const f = 'p' + n + '.bin'; fs.writeFileSync(DIR + f, Buffer.concat(buf)); all.packs.push(f); buf = []; size = 0; n++ };
 async function measure(b) {

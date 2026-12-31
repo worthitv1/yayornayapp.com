@@ -3,6 +3,6 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
   "preview_urls": false,
-  "build": { "command": "node photos/get.mjs; sh photos/run.sh || true" },
+  "build": { "command": "node photos/get.mjs; sh photos/run.sh" },
   "assets": { "directory": "./" }
 }
