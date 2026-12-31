@@ -14,8 +14,8 @@ window.yayIntro=function(o){
 'vec3 env(vec3 r){float y=r.y;vec3 c=mix(vec3(.05,.03,.025),vec3(.30,.32,.38),smoothstep(-.2,.9,y));',
 ' c+=vec3(1.05,1.02,1.)*smoothstep(.16,.24,y)*smoothstep(.62,.5,y)*(.55+.45*smoothstep(-.6,.5,r.x));',
 ' c+=vec3(1.,.42,.06)*smoothstep(-.05,-.45,y)*.95;c+=vec3(1.)*smoothstep(.93,.985,dot(r,normalize(vec3(-.55+M.x,.62-M.y,.6))))*1.6;return c;}',
-'float sd(vec2 q){if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)return -8.;return(texture2D(S,vec2((2.+q.x)/3.,q.y)).r-.5)*32.;}',
-'vec2 nm(vec2 q){float a=.5/3072.;return vec2(texture2D(S,vec2(clamp(q.x/3.,a,1./3.-a),q.y)).r,texture2D(S,vec2(clamp((1.+q.x)/3.,1./3.+a,2./3.-a),q.y)).r)*2.-1.;}',
+'float sd(vec2 q){if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)return -8.;return(texture2D(S,vec2(q.x*.5,.5+q.y*.5)).r-.5)*32.;}',
+'vec2 nm(vec2 q){vec2 h=clamp(q,.001,.999)*.5;return vec2(texture2D(S,h).r,texture2D(S,h+vec2(.5,0.)).r)*2.-1.;}',
 /* how much of a piece has arrived: letters wipe in, stars pop one by one */
 'float shown(vec2 l){float s=l.y>310.&&l.y<366.?1.05+floor(clamp((l.x-133.)/50.5,0.,4.))*.11:l.y>=366.?1.55:l.y>288.&&l.y<310.?.75+l.x/1100.:.45+l.x/900.;return smoothstep(s,s+.2,I);}',
 /* the logo badge. rays meet a tilted plate; l is in the logo's own 512 grid */
@@ -45,11 +45,11 @@ window.yayIntro=function(o){
 ' float fr=abs(rr(q,vec2(.4775),.236));vec3 fc=mix(vec3(1.,.34,.02),vec3(1.,.72,.28),smoothstep(.011,.0,fr)*(.45+.4*smoothstep(.2,.5,abs(q.y))));',
 ' acc.rgb+=OR*exp(-fr*38.)*.34*trace*body;acc.rgb=mix(acc.rgb,fc*1.12,smoothstep(.0115,.0088,fr)*trace);',
 /* raised pieces: walls first, then the lit top */
-' float vis=0.;vec2 tl;for(int i=0;i<8;i++){float z=float(i)*.0068;vec2 e=(a+b*((z-a.z)/b.z)).xy;tl=vec2(e.x,-e.y)*512./s+vec2(255.,253.5);float x=sd(tl/512.);float w=smoothstep(-.35,.35,x)*shown(tl);',
+' float vis=0.,aw=300./(L.x*L.w);vec2 tl;for(int i=0;i<8;i++){float z=float(i)*.0068;vec2 e=(a+b*((z-a.z)/b.z)).xy;tl=vec2(e.x,-e.y)*512./s+vec2(255.,253.5);float x=sd(tl/512.);float w=smoothstep(-aw,aw,x)*shown(tl);',
 '  vec3 cc=texture2D(C,tl/512.).rgb;if(i<7){float sh=float(i)/7.;acc.rgb=mix(acc.rgb,cc*mix(vec3(.10,.06,.05),vec3(.42,.36,.34),sh),w);',
 '   if(i==0)acc.rgb*=1.-.55*smoothstep(-7.,0.,x)*(1.-w)*shown(tl);}else{vec2 n2=nm(tl/512.);vec3 n=normalize(vec3(n2.x,-n2.y,max(.18,sqrt(max(0.,1.-dot(n2,n2))))));',
 '   vec3 r=m*reflect(-V,n);vec3 e3=env(r);float f=pow(1.-max(dot(n,V),0.),3.);float li=.66+.40*max(dot(m*n,normalize(vec3(-.35+M.x*.6,.75,.6))),0.)/.8;',
-'   float wh=smoothstep(.45,.8,cc.b);float sp=smoothstep(.7,1.5,e3.r)*smoothstep(.6,1.2,e3.g);vec3 me=mix(cc*(.86+.42*e3)*li+vec3(1.,.86,.55)*sp*.38,vec3(1.02,1.02,1.04)*(.90+.24*e3)*li+sp*.35,wh);me+=e3*f*.30;',
+'   float wh=smoothstep(.45,.8,cc.b);float sp=smoothstep(.7,1.5,e3.r)*smoothstep(.6,1.2,e3.g);vec3 me=mix(cc*(.86+.42*e3)*li+vec3(1.,.86,.55)*sp*.38,vec3(1.02,1.02,1.04)*(.79+.36*e3)*li+sp*.35,wh);float rim=smoothstep(2.6,1.3,x)*smoothstep(.2,1.,x);me*=1.-.22*rim*smoothstep(.1,-.7,n.y);me+=vec3(1.,.97,.92)*rim*smoothstep(.0,.75,n.y-n.x*.45)*.55;me+=e3*f*.30;',
 '   float gl2=smoothstep(26.,0.,abs(tl.x+tl.y*.45-mod(T*330.,1700.)+120.));me+=gl2*(.35+.4*max(n2.x,0.));me+=(1.-smoothstep(.0,1.,shown(tl)))*OR;acc.rgb=mix(acc.rgb,me,w);vis=w;}}',
 ' return acc;}',
 'vec3 dust(vec2 u,float z,float sp){vec2 g=u*z+vec2(sin(T*.13)*.4,-T*sp);vec2 i=floor(g),f=fract(g)-.5;float r=h1(i+z);vec2 o=(vec2(h1(i+3.1+z),h1(i+7.7+z))-.5)*.7;float b=length(f-o);return OR*(r>.62?1.:0.)*smoothstep(.09*r,.0,b)*(.5+.5*sin(T*1.3+r*40.));}',
@@ -76,13 +76,13 @@ window.yayIntro=function(o){
  gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);var at=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(at);gl.vertexAttribPointer(at,2,gl.FLOAT,false,0,0);
  var U={};['R','L','T','I','P','M','O','S','C'].forEach(function(n){U[n]=gl.getUniformLocation(pr,n)});gl.uniform1i(U.S,0);gl.uniform1i(U.C,1);
  function tex(i,im){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im);[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]].forEach(function(p){gl.texParameteri(gl.TEXTURE_2D,p[0],p[1])})}
- var W,H,unit,dome=.755,cap=2.5,start=0,last=0,over=false,P=0,goal=0,auto=false,held=null,mx=0,my=0,tx=0,ty=0,touched=0,slow=0,frames=0,smooth=function(a,b,x){x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+ var W,H,unit,dome=.755,cap=3,start=0,last=0,over=false,P=0,goal=0,auto=false,held=null,mx=0,my=0,tx=0,ty=0,touched=0,slow=0,frames=0,smooth=function(a,b,x){x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
  function size(){W=d.clientWidth||innerWidth;H=d.clientHeight||innerHeight;unit=Math.min(W,H*.56);var r=Math.min(window.devicePixelRatio||1,cap);cv.width=Math.round(W*r);cv.height=Math.round(H*r);gl.viewport(0,0,cv.width,cv.height);
   d.style.setProperty('--logo',(H*.34+unit*.405)+'px');var w=o.words;dome=Math.min(.87,Math.max(.755,w?(w.offsetTop+w.offsetHeight+16)/H:0))}
  function finish(){if(over)return;over=true;removeEventListener('resize',size);o.done();setTimeout(function(){var x=gl.getExtension('WEBGL_lose_context');if(x)x.loseContext()},60)}
  function frame(now){if(over)return;if(!start)start=last=now;var dt=Math.min(.05,(now-last)/1000);last=now;var t=o.time!=null?o.time:(now-start)/1000;
   /* a phone that struggles gets fewer pixels instead of a jerky picture */
-  if(++frames>6&&frames<60){slow+=dt;if(frames===30&&slow/24>.026&&cap>1.2){cap=cap>1.6?1.5:1.2;frames=7;slow=0;size()}}
+  if(++frames>6&&frames<60){slow+=dt;if(frames===30&&slow/24>.026&&cap>1.2){cap=cap>2.5?2.2:cap>1.6?1.5:1.2;frames=7;slow=0;size()}}
   if(o.p!=null)P=o.p;else if(!held){if(!goal&&t>(o.wait||4.8)&&now-touched>3500)enter();P+=goal?Math.max(dt*.55,(1.08-P)*dt*3.4):-P*Math.min(1,dt*9);if(P>=1){P=1}}
   if(!held){tx*=.96;ty*=.96}mx+=(tx-mx)*Math.min(1,dt*7);my+=(ty-my)*Math.min(1,dt*7);
   var h2=H/unit/2,w2=W/unit/2,rest=.60,far=Math.hypot(h2,w2)*1.35,g=smooth(.30,1,P),r=rest+(far-rest)*g*g+P*.05,top=-h2+h2*2*(1-dome),cy=(top-rest)*(1-smooth(0,.9,P))+Math.sin(t*1.1)*.006*(1-P);
