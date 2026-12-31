@@ -1501,6 +1501,6 @@ const GIFTS={};
 async function loadGifts(ids){if(!CFG.gifts||!ids.length)return;try{for(const g of await rpc('gifted_reviews',{p_items:ids}))GIFTS[g.review_id]=g.sponsor;for(const i of S.items)for(const r of i.reviews)if(r.rid&&GIFTS[r.rid])r.gift=GIFTS[r.rid]}catch(e){}}
 
 /* the big-screen look. Phones and tablets skip it */
-if(matchMedia('(min-width:1000px) and (hover:hover)').matches)document.head.append(el('script',{src:'desk.js?v=1'}));
+if(matchMedia('(min-width:1000px) and (hover:hover)').matches)document.head.append(el('script',{src:'desk.js?v=2'}));
 {const a=new URLSearchParams(location.hash.slice(1));V.ref=(a.get('ref')||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12);V.link=a.get('item')||'';if(V.ref||V.link)history.replaceState(null,'',location.pathname+location.search);if(V.ref&&!S.user){V.auth='signup';invited(V.ref)}}if(live())resume().then(()=>{loadTrending();countVisit();loadAbout();loadCfg()});else draw();
 </script></body></html>
