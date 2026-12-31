@@ -43,5 +43,5 @@ for (const name of need) {
   const j = await api('commons.wikimedia.org', { action: 'query', generator: 'search', gsrsearch: 'intitle:"' + name.replace(/"/g, '') + '" filetype:bitmap', gsrnamespace: '6', gsrlimit: '25', ...II });
   const l = best((((j.query || {}).pages) || []).sort((a, b) => a.index - b.index).map(row), name).slice(0, 5); await nap(80); if (l.length) out[name] = [...(out[name] || []), ...l];
 }
-mkdirSync('photos/c', { recursive: true }); writeFileSync('photos/c/n5.json', JSON.stringify({ out, seen: n }));
+mkdirSync('photos/c', { recursive: true }); writeFileSync('photos/c/n5b.json', JSON.stringify({ out, seen: n }));
 console.log('searched', n, 'of', need.length, 'found photos for', Object.keys(out).length, Math.round((Date.now() - T0) / 1000) + 's');
