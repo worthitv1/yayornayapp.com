@@ -52,3 +52,5 @@
   ! Cache-Control
   Cache-Control: no-store
   X-Robots-Tag: noindex
+/products.json
+  Cache-Control: public, max-age=2592000
