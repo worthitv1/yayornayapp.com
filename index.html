@@ -337,14 +337,15 @@ function area(after){const k=S.country||'',list=REGIONS[k||'US'];
  const more=el('details',{open:!!(V.locOpen||S.city||S.zip||(S.country&&S.country!=='US'))},el('summary',{textContent:'City, ZIP or country'}),city,zip,co,world);
  more.ontoggle=()=>{V.locOpen=more.open};
  return el('div',null,h2('Find favorites near you'),el('div',{className:'card nearcard'},el('div',{className:'nearrow'},el('span',{className:'nearpic',textContent:'📍'}),reg),more))}
-function badge(i){const s=score(i),n=rated(i).length;return el('span',{className:'score'+(n<5?' prov':'')},el('b',{textContent:s==null?'–':s}),el('small',{textContent:'score'}))}
+/* what people say, in plain words */
+const says=i=>{const t=tally(i);if(!t.t)return el('div',{className:'m',textContent:'No votes yet'});const b=el('span',{className:'bar',ariaHidden:'true'},el('i'));b.firstChild.style.width=t.p+'%';return el('div',{className:'says'},el('b',{textContent:t.p+'% say YAY'}),el('span',{className:'m',textContent:plural(t.t,'vote')}),b)};
+function badge(i){const s=score(i),n=rated(i).length;return s==null?null:el('span',{className:'score'+(n<5?' prov':'')},el('b',{textContent:s==null?'–':s}),el('small',{textContent:'score'}))}
 function toggleCmp(id){const k=V.cmp.indexOf(id);if(k>=0)V.cmp.splice(k,1);else if(V.cmp.length<3)V.cmp.push(id);else V.note='Compare up to 3 at a time.';draw()}
 function list(items,ranked){const cards=items.filter(visible).map((i,k)=>{const n=rated(i).length;return el('div',{className:'card item'},
- el('div',{className:'vote'},Object.assign(btn('▲',()=>vote(i,1),myVote(i)===1?'on':''),{ariaLabel:'Yay for '+i.name}),el('b',{textContent:(votes(i)>0?'+':'')+votes(i)}),Object.assign(btn('▼',()=>vote(i,-1),myVote(i)===-1?'on':''),{ariaLabel:'Nay for '+i.name})),
- el('div',{className:'mid'},el('button',{className:'open',type:'button',onclick:()=>open(i)},el('b',{textContent:(ranked?'#'+(k+1)+'  ':'')+i.name}),
+ Object.assign(el('span',{className:'rowpic',textContent:emo(i),ariaHidden:'true',onclick:()=>open(i)}),{style:'--tc:'+groupOf(i.c).col}),el('div',{className:'mid'},el('button',{className:'open',type:'button',onclick:()=>open(i)},el('b',{textContent:(ranked?'#'+(k+1)+'  ':'')+i.name}),
    el('div',{className:'m',textContent:i.c+' › '+i.s+(isLoc(i)?' · '+placeText(i):'')}),
-   el('div',{className:'m',textContent:n+' review'+(n===1?'':'s')+' · '+conf(n)+(tags(i)[0]?' · '+tags(i)[0]:'')}),starText(i)&&el('div',{className:'starline',textContent:starText(i)})),
-   btn(V.cmp.includes(i.id)?'✓ Comparing':'+ Compare',()=>toggleCmp(i.id),'small'+(V.cmp.includes(i.id)?' on':''))),
+   says(i),n?el('div',{className:'m',textContent:plural(n,'review')+(tags(i)[0]?' · '+tags(i)[0]:'')}):null,starText(i)&&el('div',{className:'starline',textContent:starText(i)})),
+   el('div',{className:'acts'},Object.assign(btn('👍 Yay',()=>vote(i,1),myVote(i)===1?'small on':'small'),{ariaLabel:'Yay for '+i.name}),Object.assign(btn('👎 Nay',()=>vote(i,-1),myVote(i)===-1?'small on':'small'),{ariaLabel:'Nay for '+i.name}),btn(V.cmp.includes(i.id)?'✓ Comparing':'+ Compare',()=>toggleCmp(i.id),'small'+(V.cmp.includes(i.id)?' on':'')))),
  badge(i))});return cards.length?[el('div',{className:'cards'},cards)]:[]}
 function open(i){const h=S.hits&&S.hits.day===dayKey()?S.hits:{day:dayKey(),n:{}};h.n[i.id]=(h.n[i.id]||0)+1;S.hits=h;if(V.tab==='home'&&!V.c&&V.q.trim())record(i.c,i.s,i.m);if(opt('history')!==false)S.recent=[i.id,...S.recent.filter(x=>x!==i.id)].slice(0,8);save();go({from:V.tab==='home'&&V.c?'':V.tab,fromQ:V.tab==='home'?V.q:'',tab:'home',id:i.id,c:i.c,s:i.s,m:i.m||null,q:''})}
 const byId=ids=>ids.map(id=>S.items.find(i=>i.id===id)).filter(i=>i&&visible(i));
@@ -519,7 +520,7 @@ function homeView(add){
  if(!V.c&&V.group){const g=groups2().find(x=>x.n===V.group);if(g){add(backBar(()=>go({group:''})),h2(g.i+'  '+g.n),el('div',{className:'grid'},g.cats.map(c=>btn(ICON[c]+'  '+c,()=>go({c})))));return}}
  if(!V.c){
   const top=el('div',null,[notice()&&txt(notice(),'m center')].filter(Boolean));
-  const q=el('input',{placeholder:'Search products, listings & businesses',ariaLabel:'Search products, listings and businesses',className:'find',value:V.q,type:'search'}),out=el('div');
+  const q=el('input',{placeholder:'What are you thinking of buying?',ariaLabel:'Search products, listings and businesses',className:'find',value:V.q,type:'search'}),out=el('div');
   const near=area(()=>res());
   const around=()=>{const p=areaName();if(!p)return[];const a=S.items.filter(i=>isLoc(i)&&inArea(i)&&visible(i)).sort((x,y)=>(score(y)??-1)-(score(x)??-1)).slice(0,10);
    return a.length?shelf('Around '+p,'Local listings. Ranked scores need 5 reviews.',a):[txt('No places listed around '+p+' yet. Open a category such as Restaurants to add the first one.','m')]};
@@ -1025,7 +1026,7 @@ document.head.append(el('style',{textContent:`
 const myv=i=>S.rank[i.id]||0;
 const emo=i=>SUB[i.c+'|'+i.s]||groupOf(i.c).i;
 const YN={reveal:{},skip:{}};
-function cast(i,n,stay){if(!member())return join();const v=myv(i)===n&&stay?0:n;const old=myv(i);if(v){S.rank[i.id]=v;const d=dayKey(),k=S.streak||{n:0,d:''};if(k.d!==d){const y=new Date(Date.now()-864e5).toLocaleDateString('en-CA');S.streak={n:k.d===y?k.n+1:1,d}}S.voted=(S.voted||[]).filter(x=>x!==i.id).concat(i.id)}else{delete S.rank[i.id];S.voted=(S.voted||[]).filter(x=>x!==i.id)}save();if(live())castSend(i,v,old)}
+function cast(i,n,stay){if(!member())return join();const v=myv(i)===n&&stay?0:n;const old=myv(i);if(v){S.rank[i.id]=v;S.voted=(S.voted||[]).filter(x=>x!==i.id).concat(i.id)}else{delete S.rank[i.id];S.voted=(S.voted||[]).filter(x=>x!==i.id)}save();if(live())castSend(i,v,old)}
 vote=(i,n)=>{cast(i,n,true);draw()};
 const castSend=async(i,v,old)=>{try{const id=await serverId(i);await api('/rest/v1/rpc/set_vote',{item:id,v},'POST',session.access);await sync(i.c,i.s,true);draw()}
  catch(e){if(old)S.rank[i.id]=old;else delete S.rank[i.id];save();V.note='Vote not saved: '+e.message;draw()}};
@@ -1034,10 +1035,10 @@ const sure=t=>t<5?'Very low confidence':t<30?'Low confidence':t<100?'Moderate co
 function tally(i){const v=myv(i),y=live()?i.yays||0:v===1?1:0,n=live()?i.nays||0:v===-1?1:0,t=y+n;return{y,n,t,p:t?Math.round(100*y/t):0}}
 function ynButtons(i,after){const f=n=>()=>{cast(i,n,!after);after?after(n):draw()};
  const y=btn('👍 YAY',f(1),'yay'+(myv(i)===1?' mine':'')),n=btn('👎 NAY',f(-1),'nay'+(myv(i)===-1?' mine':''));return el('div',{className:'yn'},y,n)}
-function verdict(i){const v=myv(i);if(!v&&!YN.reveal[i.id])return btn('See results without voting',()=>{YN.reveal[i.id]=1;draw()},'wfull gap');
- const r=tally(i);return el('div',{className:'card'},el('b',{textContent:'Community Verdict'}),
-  r.t?el('div',null,el('div',{className:'bar'},el('i',{style:'width:'+r.p+'%'})),txt('Yay '+r.p+'% · Nay '+(100-r.p)+'% · '+r.t+' vote'+(r.t===1?'':'s')),txt(sure(r.t)+(live()?'. Votes show purchase opinion, not proof of ownership.':': this is only your vote. Other people’s votes need the online server.'),'m')):txt('No votes yet.','m'),
-  v&&btn('Remove my vote',()=>unvote(i),'wfull'))}
+function verdict(i){const v=myv(i);
+ const r=tally(i);return el('div',{className:'card answer'},el('b',{textContent:isLoc(i)?'Worth going?':'Worth buying?'}),
+  r.t?el('div',null,el('p',{className:'pct'},el('b',{textContent:r.p+'%'}),el('span',{textContent:'say YAY'}),el('span',{className:'m',textContent:r.t+' vote'+(r.t===1?'':'s')})),el('div',{className:'bar'},el('i',{style:'width:'+r.p+'%'})),txt(sure(r.t)+(live()?'. Votes show purchase opinion, not proof of ownership.':': this is only your vote. Other people’s votes need the online server.'),'m')):txt('No votes yet. Tried it? You can be the first to say.','m'),
+  v?btn('Remove my vote',()=>unvote(i),'wfull'):null)}
 /* Stars: 1 to 5 in half steps. One rating per member per product, with or without a written review. */
 const starBar=v=>{const b=el('span',{className:'sb',ariaHidden:'true'},'★★★★★',el('i',{textContent:'★★★★★'}));b.lastChild.style.width=(v||0)*20+'%';return b};
 const starWord=v=>v+(v===1?' star':' stars');
@@ -1095,7 +1096,6 @@ function voteView(add){
    el('div',{className:'row skip'},btn('Skip, haven’t tried it',()=>leave(0)),(b=>el('div',{className:'two'},b&&b[0],btn('Details',()=>open(i)),b&&b[1]))(buyLink(i,'Buy now'))));
   if(tried&&!myv(tried))add(tryCard(tried))}
  if(last&&myv(last))add(el('div',{className:'card'},el('b',{textContent:'You voted '+(myv(last)===1?'Yay':'Nay')+' on '+last.name}),live()&&last.sid&&tally(last).t>0&&txt(tally(last).p+'% Yay from '+tally(last).t+' vote'+(tally(last).t===1?'':'s'),'m'),el('div',{className:'center'},txt('How many stars?','m'),starPick(myStars(last),n=>rateIt(last,n),'Your stars for '+last.name)),el('div',{className:'row'},btn('Undo',()=>{YN.last=null;unvote(last)}),btn('Share card',()=>shareItem(last)))));
- const k=S.streak;if(k&&k.n>1&&Date.now()-new Date(k.d+'T00:00')<1728e5)add(txt('🔥 '+k.n+'-day voting streak','m center'));
  if(V.note)add(txt(V.note,'warn'));add(live()?null:txt('Test version: votes are saved on this device only.','m'))}
 /* share card drawn on the phone */
 shareItem=async i=>{const c=el('canvas',{width:1080,height:1350}),x=c.getContext('2d'),logo=new Image();logo.src=LOGO;await logo.decode();
@@ -1110,12 +1110,17 @@ shareItem=async i=>{const c=el('canvas',{width:1080,height:1350}),x=c.getContext
 const baseItem=itemView;
 itemView=add=>{baseItem(add);const i=S.items.find(x=>x.id===V.id);if(!i)return;
  const up=[...app.querySelectorAll('button')].find(b=>/▲/.test(b.textContent));if(up){const row=up.parentNode;[...row.children].slice(0,2).forEach(b=>b.remove());
-  if(!restricted(i.c,i.s))row.before(rateBox(i),verdict(i))}
- const hero=app.querySelector('.hero');if(hero){const p=el('div',{className:'photo',textContent:emo(i)});p.style.setProperty('--tc',groupOf(i.c).col);const shop=[...app.children].filter(x=>x.matches('a.link')),fine=shop.length?shop[shop.length-1].nextElementSibling:null;hero.before(p,...shop,...(fine&&fine.matches('p.m')?[fine]:[]),txt('Product Intelligence Score: not scored yet. The score below comes from member reviews.','m'))}
+  if(!restricted(i.c,i.s))row.before(rateBox(i))}
+ const hero=app.querySelector('.hero');if(hero){const p=el('div',{className:'photo',textContent:emo(i)});p.style.setProperty('--tc',groupOf(i.c).col);const shop=[...app.children].filter(x=>x.matches('a.link')),fine=shop.length?shop[shop.length-1].nextElementSibling:null;hero.before(p,...(restricted(i.c,i.s)?[]:[verdict(i)]),...shop,...(fine&&fine.matches('p.m')?[fine]:[]),txt('Product Intelligence Score: not scored yet. The score below comes from member reviews.','m'))}
  if(V.card&&V.cardFor===i.id)app.append(el('img',{src:V.card,alt:'Share card',style:'width:100%;border-radius:16px'}),txt('Press and hold the card to save or share it.','m'))};
 const baseHome=homeView;
 homeView=add=>{baseHome(add);if(V.c||V.id||V.all||V.group||V.q)return;const bar=app.querySelector('.topbar');if(!bar)return;
  bar.after(el('div',{className:'slogan'},el('h1',{textContent:'Worth buying? You decide.'}),txt('Discover it. Rate it. Compare it.','m'),txt('Review it.','m')))};
+/* Home answers one question: what do you need right now? */
+const nearMe=()=>{const h=[...app.querySelectorAll('h2')].find(x=>enText(x)==='Find favorites near you');if(h)h.scrollIntoView({behavior:calm.matches?'auto':'smooth'})};
+const JOBS=[['⚖️','Compare two','Can’t choose? See them side by side.',()=>go({tab:'review',side:'compare',id:null,c:null,s:null})],['🏆','Find a good one','Pick what you need. See what people like.',()=>go({all:true})],['📍','Near me','Places worth going, close to you.',nearMe],['👍','I tried it','Say Yay or Nay. Help the next person.',()=>go({tab:'vote',id:null})]];
+{const say0=homeView;homeView=add=>{say0(add);if(V.c||V.id||V.all||V.group||V.auth)return;const f=app.querySelector('.find');if(!f)return;const row=el('div',{className:'jobs',ariaLabel:'What do you need?',hidden:!!V.q.trim()},JOBS.map(([i,t,d,run])=>el('button',{type:'button',onclick:run},el('i',{textContent:i,ariaHidden:'true'}),el('b',{textContent:t}),el('small',{textContent:d}))));row.setAttribute('role','group');f.after(row);f.addEventListener('input',()=>{row.hidden=!!f.value.trim()})}}
+document.head.append(el('style',{textContent:'.jobs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 4px}.jobs[hidden]{display:none}.jobs button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 3px 10px;border-radius:18px;text-align:center}.jobs i{display:flex;align-items:center;justify-content:center;width:44px;height:44px;font-style:normal;font-size:27px;line-height:1}.jobs b{font-size:12.6px;line-height:1.2;max-width:100%;overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}main[style*=zoom] .jobs{grid-template-columns:1fr 1fr}.jobs small{display:none}h2{scroll-margin-top:14px}.item{align-items:flex-start}.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.acts button{min-height:36px;padding:5px 11px;border-radius:12px}.rowpic{flex:none;width:58px;height:58px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:32px;cursor:pointer;background:linear-gradient(145deg,var(--tc),#111 150%)}.says{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:14px}.says .bar{flex:1 0 100%;height:7px;margin:2px 0}.answer .pct{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin:4px 0 8px;font-size:18px;font-weight:700}.answer .pct b{font-size:40px;line-height:1.05;letter-spacing:-.02em}.answer .pct .m{font-size:14px;font-weight:400}'}));
 const baseDraw=draw;
 draw=()=>{const want=V.tab;if(want==='vote')V.tab='home';baseDraw();if(want==='vote'){V.tab='vote';if(nav.hidden)return;
   const keep=[...app.children].filter(e=>e.textContent.includes('Master admin'));app.replaceChildren(...keep);voteView((...x)=>app.append(...x.flat(3).filter(Boolean)));nav.firstChild.classList.remove('sel')}
@@ -1377,7 +1382,7 @@ function accountPage(){const box=el('div',null,txt('Loading your numbers…','m 
  const load=async()=>{const who=session.id;let d,p={},boss=false;try{[d,[p],boss]=await Promise.all([rpc('my_stats'),rpc('my_profile'),rpc('is_admin').catch(()=>false),loadMine().catch(()=>{}),loadReviews()]);if(!d||!d.stars)throw new Error('Sign in again and retry.')}catch(e){return box.replaceChildren(txt('Could not load your numbers: '+e.message,'warn'),btn('Try again',load,'wfull'))}
   ACCT={who,at:Date.now(),d,p:p||{},boss};paint()};
  const paint=()=>{const{d,p,boss}=ACCT;friends=friends||invite();
-  const votes=d.yays+d.nays,next=LEVELS.find(([n])=>d.points<n),likes=d.points+d.review_likes,streak=S.streak&&Date.now()-new Date(S.streak.d+'T00:00')<1728e5?S.streak.n:0,most=Math.max(...d.stars),peak=Math.max(...d.weeks),total=votes+d.ratings+d.reviews+d.comments;
+  const votes=d.yays+d.nays,next=LEVELS.find(([n])=>d.points<n),likes=d.points+d.review_likes,most=Math.max(...d.stars),peak=Math.max(...d.weeks),total=votes+d.ratings+d.reviews+d.comments;
   const card=(t,...k)=>el('div',{className:'card'},el('b',{textContent:t}),...k);
   box.replaceChildren(...[
    el('div',{className:'card'},el('div',{className:'me1'},face({username:u.username,color:p.color,avatar:p.avatar},true),el('div',null,el('h2',{textContent:u.username}),boss===true&&el('span',{className:'chip',textContent:'Admin'}),txt(level(d.points),'tag'),txt('Member since '+new Date(d.joined).toLocaleDateString(undefined,{month:'long',year:'numeric'}),'m'))),
@@ -1387,7 +1392,7 @@ function accountPage(){const box=el('div',null,txt('Loading your numbers…','m 
    card('Likes from other people',txt('❤️ '+plural(d.points,'like')+' on your comments'),txt('♥ '+(d.review_likes===1?'1 person':d.review_likes+' people')+' saved a review of yours as a favorite'),
     d.top_comment&&txt('Most liked comment ('+plural(d.top_comment.likes,'like')+'), on '+d.top_comment.item+': “'+d.top_comment.body+'”','m'),d.top_review&&txt('Favorite review: '+d.top_review.item+' ('+d.top_review.likes+')','m'),!likes&&txt('Nothing yet. Helpful comments and reviews earn likes.','m')),
    votes&&card('How you vote',(b=>{b.firstChild.style.width=Math.round(100*d.yays/votes)+'%';b.style.marginTop='10px';return b})(el('div',{className:'bar',ariaHidden:'true'},el('i'))),txt('👍 '+plural(d.yays,'yay')+' ('+Math.round(100*d.yays/votes)+'%) · 👎 '+plural(d.nays,'nay')+' ('+(100-Math.round(100*d.yays/votes))+'%)'),
-    d.agree_of?txt('You agree with most members '+Math.round(100*d.agree/d.agree_of)+'% of the time ('+d.agree+' of '+plural(d.agree_of,'product')+').','m'):txt('Once 3 other people vote on the same products, you will see how often you agree with them.','m'),streak>1&&txt('🔥 '+streak+'-day voting streak')),
+    d.agree_of?txt('You agree with most members '+Math.round(100*d.agree/d.agree_of)+'% of the time ('+d.agree+' of '+plural(d.agree_of,'product')+').','m'):txt('Once 3 other people vote on the same products, you will see how often you agree with them.','m')),
    d.ratings&&card('Your star ratings',el('p',null,starBar(+d.avg),' You average '+(+d.avg).toFixed(1)+(d.everyone?'. Everyone averages '+(+d.everyone).toFixed(1)+'.':'.')),[5,4,3,2,1].map(k=>barRow(k+' ★',d.stars[k-1],most,' st')),txt('Half stars count with the whole star below them.','m')),
    total&&card('Your last 8 weeks',txt('Votes, ratings, reviews and comments each week.','m'),el('div',{className:'wk',role:'img',ariaLabel:'Activity by week, oldest first: '+d.weeks.join(', ')},d.weeks.map((n,k)=>{const i=el('i');i.style.height=(peak?Math.round(78*n/peak):0)+'px';return el('div',{className:n?'':'z'},el('span',{textContent:n||''}),i,el('span',{className:'m',textContent:k===7?'Now':(7-k)+'w'}))}))),
    d.cats.length&&card('Your top categories',d.cats.map(([c,n])=>barRow((ICON[c]||'')+' '+c,n,d.cats[0][1]))),
@@ -1501,6 +1506,9 @@ const GIFTS={};
 async function loadGifts(ids){if(!CFG.gifts||!ids.length)return;try{for(const g of await rpc('gifted_reviews',{p_items:ids}))GIFTS[g.review_id]=g.sponsor;for(const i of S.items)for(const r of i.reviews)if(r.rid&&GIFTS[r.rid])r.gift=GIFTS[r.rid]}catch(e){}}
 
 /* the big-screen look. Phones and tablets skip it */
-if(matchMedia('(min-width:1000px) and (hover:hover)').matches)document.head.append(el('script',{src:'desk.js?v=4'}));
+/* stage.js holds the neon Vote screen and the layout for computers. Phones fetch it quietly once the opening is over; without it, the plain Vote screen above still works. */
+{const plain=voteView;let on=0,t0=0;const load=()=>{if(on)return;on=1;t0=Date.now();document.head.append(el('script',{src:'stage.js?v=1',onerror:()=>{on=2;if(V.tab==='vote')draw()}}))},later=()=>document.getElementById('splash')?setTimeout(later,400):load();
+ voteView=add=>{load();const w=4000-(Date.now()-t0);if(on===1&&w>0){add(logoTitle('Yay or Nay?'),txt('Loading…','m center'));setTimeout(()=>{if(V.tab==='vote'&&app.textContent.includes('Loading'))draw()},w+50);return}plain(add)};
+ if(matchMedia('(min-width:1000px) and (hover:hover)').matches||opt('start')==='vote')load();else addEventListener('load',()=>setTimeout(later,900))}
 {const a=new URLSearchParams(location.hash.slice(1));V.ref=(a.get('ref')||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12);V.link=a.get('item')||'';if(V.ref||V.link)history.replaceState(null,'',location.pathname+location.search);if(V.ref&&!S.user){V.auth='signup';invited(V.ref)}}if(live())resume().then(()=>{loadTrending();countVisit();loadAbout();loadCfg()});else draw();
 </script></body></html>
