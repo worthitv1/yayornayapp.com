@@ -1507,7 +1507,7 @@ async function loadGifts(ids){if(!CFG.gifts||!ids.length)return;try{for(const g 
 
 /* the big-screen look. Phones and tablets skip it */
 /* stage.js holds the neon Vote screen and the layout for computers. Phones fetch it quietly once the opening is over; without it, the plain Vote screen above still works. */
-{const plain=voteView;let on=0,t0=0;const load=()=>{if(on)return;on=1;t0=Date.now();document.head.append(el('script',{src:'stage.js?v=1',onerror:()=>{on=2;if(V.tab==='vote')draw()}}))},later=()=>document.getElementById('splash')?setTimeout(later,400):load();
+{const plain=voteView;let on=0,t0=0;const load=()=>{if(on)return;on=1;t0=Date.now();document.head.append(el('script',{src:'stage.js?v=2',onerror:()=>{on=2;if(V.tab==='vote')draw()}}))},later=()=>document.getElementById('splash')?setTimeout(later,400):load();
  voteView=add=>{load();const w=4000-(Date.now()-t0);if(on===1&&w>0){add(logoTitle('Yay or Nay?'),txt('Loading…','m center'));setTimeout(()=>{if(V.tab==='vote'&&app.textContent.includes('Loading'))draw()},w+50);return}plain(add)};
  if(matchMedia('(min-width:1000px) and (hover:hover)').matches||opt('start')==='vote')load();else addEventListener('load',()=>setTimeout(later,900))}
 {const a=new URLSearchParams(location.hash.slice(1));V.ref=(a.get('ref')||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12);V.link=a.get('item')||'';if(V.ref||V.link)history.replaceState(null,'',location.pathname+location.search);if(V.ref&&!S.user){V.auth='signup';invited(V.ref)}}if(live())resume().then(()=>{loadTrending();countVisit();loadAbout();loadCfg()});else draw();
