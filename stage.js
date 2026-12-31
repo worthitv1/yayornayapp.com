@@ -39,6 +39,8 @@ const CSS=`
 .vs .ft:after{content:"";position:absolute;inset:.55em;border-radius:1.5em;pointer-events:none;background:radial-gradient(14em circle at var(--gx2,30%) var(--gy2,0%),rgb(255 255 255/.17),transparent 65%),linear-gradient(115deg,transparent 38%,rgb(255 214 150/.10) 47%,transparent 56%) calc(var(--gx2,30%)*1) 0/100% 100%}
 .vs .art{inset:-1.1em 50% auto;width:18.6em;height:18.6em;margin-left:-9.3em;left:50%;transform:translateZ(2.7em);backface-visibility:hidden;-webkit-backface-visibility:hidden;pointer-events:none;display:flex;align-items:center;justify-content:center;font-size:1em}
 .vs .art>*{position:absolute;inset:0;width:100%;height:100%}.vs .art>span{display:flex;align-items:center;justify-content:center;font-size:8em;inset:0;line-height:1}.vs .art.lit>img,.vs .art.lit>span,.vs .art.has>span{visibility:hidden}
+/* a real photo fills the top of the card */
+.vs .fc .art.hasph{inset:1em 1em auto;width:auto;height:12.95em;margin:0;border-radius:1.25em;transform:translateZ(1em);box-shadow:0 .55em 1.5em rgb(0 0 0/.55)}.vs .art.hasph>span{display:none}.vs .art.hasph:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 .07em rgb(255 178 74/.4),inset 0 -2.2em 2.4em -1.2em rgb(0 0 0/.55)}.vs .done .art.hasph{height:10.4em}
 .vs .tx{position:absolute;left:1.5em;right:1.5em;top:14.7em;bottom:1.65em;display:flex;flex-direction:column;align-items:center;text-align:center}
 .vs .nm{font-size:1.52em;font-weight:750;line-height:1.16;letter-spacing:-.012em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;text-shadow:0 .1em .5em #000}.vs .mt{font-size:.82em;color:#d2c8c1;margin-top:.45em}.vs .ak{margin-top:auto;font:italic 700 1.12em/1.2 YN,system-ui,sans-serif;color:#FFB24A}
 .vs .rs{display:none;width:100%;margin-top:auto;flex-direction:column;align-items:center}
@@ -67,7 +69,7 @@ const CSS=`
 .vs.nar .tl{left:12px;top:calc(8px + var(--st,0px));width:auto;display:flex;align-items:center;gap:9px}.vs.nar .tl .logolink{display:block}.vs.nar .tl .logolink img{width:44px;height:44px;border-radius:11px;display:block}.vs.nar h1{font-size:23px;margin:0}.vs.nar .tl .ex{margin:3px 0 0;font-size:12.5px;line-height:1.2;color:#cfc6c0}
 .vs.nar .pk{right:10px;top:calc(9px + var(--st,0px))}.vs.nar .pk span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.vs.nar .pk select{max-width:var(--pw,140px);padding:0 26px 0 12px;background-position:right 7px center;background-size:16px;text-align:left}
 .vs.nar .sign{border-radius:1.25em}.vs.nar .sign kbd{display:none}.vs.nar .ct{left:12px;right:12px;gap:7px}.vs.nar .fine{font-size:11.5px;line-height:15px;min-height:30px}.vs.nar .ct>*{flex:1 1 30%}.vs.nar .ct .big{flex:1 1 100%}.vs.nar .ct a.link{flex:2 1 54%}.vs.nar .ct .dl{flex:1 1 26%}.vs.nar .ct :is(button,a.link){padding:0 .7em;min-height:max(2.6em,40px)}
-.vs.nar .nm{font-size:1.72em}.vs.nar .mt{font-size:1.16em}.vs.nar .ak{font-size:1.42em}.vs.nar .art{width:17.2em;height:17.2em;margin-left:-8.6em;top:-1.1em}.vs.nar .tx{top:13.7em;left:1.2em;right:1.2em}.vs.nar .ft:before{top:12em}
+.vs.nar .nm{font-size:1.72em}.vs.nar .mt{font-size:1.16em}.vs.nar .ak{font-size:1.42em}.vs.nar .art{width:17.2em;height:17.2em;margin-left:-8.6em;top:-1.1em}.vs.nar .fc .art.hasph{height:12.1em;margin:0;top:1em}.vs.nar .tx{top:13.7em;left:1.2em;right:1.2em}.vs.nar .ft:before{top:12em}
 :is([lang=ar],[lang=fa],[lang=ur],[lang=hi],[lang=mr],[lang=bn],[lang=pa],[lang=gu],[lang=ta],[lang=te],[lang=th]) :is(.vs .em b,.vs .vd b,.dhome>.slogan h1){letter-spacing:0;line-height:1.2}
 @media(prefers-reduced-motion:reduce){.vs *{animation:none!important;transition:none!important}}
 
@@ -204,7 +206,9 @@ function make(i){const g=groupOf(i.c),ch=emo(i),c={id:i.id,ch,n:0,p:{x:0,y:900,z
  const ft=el('div',{className:'ft'},el('div',{className:'tx'},nm,div('mt',isLoc(i)?i.s+' · '+placeText(i):g.n+' · '+i.s),c.ak,c.rs));ft.style.setProperty('--ta',g.col+'9e');
  const eds=[-.1,.1].map((z,n)=>{const e=el('div',{className:'ed'+(n?'':' g')});e.style.transform=`translateZ(${z}em)`;return e});
  c.el=el('div',{className:'fc'},el('div',{className:'rf'}),...eds,el('div',{className:'bk'}),ft,art,c.sy,c.sn);c.el.setAttribute('aria-hidden','true');c.ft=ft;c.back=c.el.querySelector('.bk');
- if(L.big)still(ch,u=>{const im=el('img',{src:u,alt:''});art.append(im);art.classList.add('has')});
+ const flat=()=>{if(L.big)still(ch,u=>{const im=el('img',{src:u,alt:''});art.append(im);art.classList.add('has')})};
+ /* a real photo when there is one; if it cannot load, the 3D picture steps in */
+ c.pho=typeof photoOf==='function'&&!!photoOf(i);if(c.pho){art.addEventListener('nophoto',()=>{c.pho=false;flat();if(c===cur&&phase==='play')light(c)});withPhoto(art,i)}else flat();
  c.el.addEventListener('pointerdown',e=>{if(e.button)return;if(phase==='play'&&c===cur){if(e.pointerType==='mouse')e.preventDefault();YN.hold=true;drag={c,x:e.clientX,y:e.clientY,t:e.timeStamp,px:e.clientX,sp:0,m:0};c.el.classList.add('held');try{c.el.setPointerCapture(e.pointerId)}catch(z){}wake()}});
  c.el.addEventListener('pointermove',e=>{if(!drag||drag.c!==c)return;const d=Math.max(1,e.timeStamp-drag.t);drag.sp=.6*drag.sp+.4*(e.clientX-drag.px)/d;drag.t=e.timeStamp;drag.px=e.clientX;drag.dx=(e.clientX-drag.x)/G.k/G.z;drag.dy=(e.clientY-drag.y)/G.k/G.z;if(Math.hypot(drag.dx,drag.dy)>6)drag.m=1});
  const lift=e=>{if(!drag||drag.c!==c)return;const d=drag,far=L.big?115:78;drag=null;c.el.classList.remove('held');const go=e.type==='pointerup'&&d.m&&(Math.abs(d.dx)>far||(Math.abs(d.dx)>30&&Math.abs(d.sp)>.55&&d.sp*d.dx>0));if(go)vote1(d.dx>0?-1:1,d);else{if(!d.m)sv=15;place()}YN.hold=false;if(YN.late){YN.late=false;draw()}};
@@ -221,7 +225,7 @@ function place(){const pile={1:past.filter(c=>c.n>0&&!c.out),'-1':past.filter(c=
 function fill(n){while(up.length<(n||3)){const i=nextItem();if(!i)break;const c=make(i);c.p={x:0,y:L.card-40,z:-280,rx:0,ry:180,rz:0,s:L.cs};up.push(c);ui.cards.append(c.el)}}
 /* a card leaves the table for good */
 function leave(c,to,t){c.out=to;if(!past.includes(c))past.push(c);after(t||.75,()=>{if(!c.out)return;c.el.remove();past=past.filter(x=>x!==c);if(hot===c)hot=null},'gone')}
-function light(c){if(!pen&&pen!==null)pen=artist();if(!pen)return;if(pen.lost()){pen=null;return}for(const x of all())if(x!==c)x.art.classList.remove('lit');if(!c){pen.on=null;pen.cv.remove();return}pen.show(c.ch);c.art.append(pen.cv);c.art.classList.add('lit');pen.on=c}
+function light(c){const no=!c||c.pho;if(no&&!pen){for(const x of all())x.art.classList.remove('lit');return}if(!pen&&pen!==null)pen=artist();if(!pen)return;if(pen.lost()){pen=null;return}for(const x of all())if(no||x!==c)x.art.classList.remove('lit');if(no){pen.on=null;pen.cv.remove();return}pen.show(c.ch);c.art.append(pen.cv);c.art.classList.add('lit');pen.on=c}
 /* buttons and words for the moment we are in */
 function mood(){const p=phase==='play',s=phase==='show',g=!member(),b=ui.box.classList;b.toggle('show',s);b.toggle('empty',phase==='empty');ui.ct.style.visibility=phase==='wait'||phase==='deal'?'hidden':'';b.toggle('guest',g);ui.yes.classList.toggle('did',!!(s&&last&&last.n>0));ui.no.classList.toggle('did',!!(s&&last&&last.n<0));for(const x of[ui.yes,ui.no])x.setAttribute('aria-disabled',!p);
  ui.sk.hidden=ui.dl.hidden=s;ui.nx.hidden=ui.un.hidden=!s;ui.sh.hidden=!s||g;ui.ca.hidden=!(s&&g);ui.nx.classList.toggle('big',!g);ui.sr.setAttribute('aria-disabled',!(s&&!g));ui.sr.tabIndex=s&&!g?0:-1;ui.q.textContent=g?'Your vote counts once you have a free account.':'How many stars?';
@@ -318,7 +322,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||!awake()||V.ta
 voteView=add=>{if(!ui)build();add(wide.matches?topbar():null,ui.box);app.classList.add('onvote');size();table();if(V.note){note(V.note);V.note=''}setTimeout(seen)};
 
 /* ---- computers: top menu, a simple Home with one big search, 3D pictures ---- */
-const FACES='.mini .pic:not(.a3),.tile .ti:not(.a3),.photo.art i:not(.a3),.jobs i:not(.a3)';
+const FACES='.mini .pic:not(.a3):not(.hasph),.tile .ti:not(.a3),.photo.art i:not(.a3),.jobs i:not(.a3)';
 const asked3=new WeakSet();function dress(){if(!wide.matches)return;for(const e of app.querySelectorAll(FACES)){const ch=e.textContent.trim();if(!ch||ch.length>12||asked3.has(e))continue;asked3.add(e);const put=u=>{if(e.classList.contains('a3'))return;e.classList.add('a3');e.style.backgroundImage=e.className.includes('pic')?`url(${u}),linear-gradient(145deg,var(--tc),#111 150%)`:`url(${u})`};if(ART[ch])put(ART[ch]);else still(ch,put)}}
 const topHome=()=>V.tab==='home'&&!V.c&&!V.id&&!V.all&&!V.group&&!V.auth,plainHome=homeView;
 homeView=add=>{plainHome(add);app.classList.remove('dhome');if(!wide.matches||!topHome())return;const find=app.querySelector('.find');if(!find)return;/* coming back to a search keeps the same page around it */if(!app.querySelector('.slogan'))find.before(el('div',{className:'slogan'},el('h1'),txt('Discover it. Rate it. Compare it.','m'),txt('Review it.','m')));const h=app.querySelector('.slogan h1');app.classList.add('dhome');
