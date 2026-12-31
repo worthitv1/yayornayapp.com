@@ -9,3 +9,6 @@ CNAME
 .nojekyll
 photos/*.mjs
 photos/big-in.json
+photos/*.sh
+photos/names.json
+photos/n3-in.json
