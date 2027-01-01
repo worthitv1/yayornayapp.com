@@ -54,3 +54,9 @@
   X-Robots-Tag: noindex
 /products.json
   Cache-Control: public, max-age=2592000
+/names.json
+  Cache-Control: public, max-age=3600
+/facts/*
+  Cache-Control: public, max-age=86400
+/yn-500.woff
+  Cache-Control: public, max-age=2592000
