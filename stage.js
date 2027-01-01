@@ -254,7 +254,7 @@ async function undo(){const l=last;if(!l||phase!=='show')return;bring(l.c);if(me
 const next=()=>{if(phase==='show')turn()};
 function skip(){const c=cur;if(!c||phase!=='play')return;const i=item(c.id);YN.skip[c.id]=1;if(i)interest(i,'skip',true);cur=null;c.v.y=-150;leave(c,{x:0,y:L.h+260,rz:-9,rx:20},.7);turn();if(i)later(i)}
 /* after a skip: maybe they would like to try it */
-function later(i){const l=buyLink(i,'Buy it now');clearTimeout(ui.at);if(!l&&!member()){ui.ask.hidden=true;return}const hide=()=>{ui.ask.hidden=true},b=btn('',()=>{if(!member())return join();S.saved[i.id]=!S.saved[i.id];save();interest(i,'save',S.saved[i.id]);tag()}),tag=()=>{b.textContent=S.saved[i.id]?'★ Saved for later':'☆ Save for later'};tag();
+function later(i){const l=null;clearTimeout(ui.at);if(!l&&!member()){ui.ask.hidden=true;return}const hide=()=>{ui.ask.hidden=true},b=btn('',()=>{if(!member())return join();S.saved[i.id]=!S.saved[i.id];save();interest(i,'save',S.saved[i.id]);tag()}),tag=()=>{b.textContent=S.saved[i.id]?'★ Saved for later':'☆ Save for later'};tag();
  ui.ask.replaceChildren(el('b',{textContent:'Haven’t tried '+i.name+'?'}),el('div',{className:'r'},b,l&&l[0]),l&&el('p',{className:'fine',textContent:l[2]}),Object.assign(btn('✕',hide,'x'),{ariaLabel:'Close'}));ui.ask.hidden=true;void ui.ask.offsetWidth;ui.ask.hidden=false;const wait=()=>{ui.at=setTimeout(()=>ui.ask.matches(':hover,:focus-within')&&!ui.ask.hidden&&wide.matches?wait():hide(),7000)};wait()}
 const note=t=>{if(!ui)return;ui.nt.textContent=t;clearTimeout(ui.ntt);ui.ntt=setTimeout(()=>{ui.nt.textContent=''},4200)};
 let lampT=0;const lamp=n=>{lampT=n*1.35};

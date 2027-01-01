@@ -630,10 +630,8 @@ function itemView(add){
  if(i.c===CAR||i.c===MOTO)add(txt('Price quotes: pending a car-buying partner.','m'));
  else if(i.c==='Restaurants'&&!loc);
  else if(restricted(i.c,i.s))add(txt('Reviews only. Yay or Nay does not sell or link to weapons or ammunition.','m'));
- else{const shops=loc||!member()?[]:((S.prefs||{}).shops||[]).filter(x=>RETAIL[x]);
-  const out=(label,url,m)=>{const store=m||label.replace(/^Search | ↗$/g,''),paid=!!AFFILIATE[store],a=el('a',{className:'link',target:'_blank',rel:(paid?'sponsored ':'')+'noopener noreferrer',textContent:label,href:shopLink(store,url,tapCode())});a.onclick=()=>{const code=tapCode();a.href=shopLink(store,url,code);clicked(i,store,code)};return a};
-  add(loc?out('Find on Google Maps ↗','https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(i.name+' '+placeText(i)),'Google Maps'):(shops.length?shops:['Amazon']).map(x=>out('Search '+x+' ↗',RETAIL[x]+encodeURIComponent(i.name))),
-   txt(paidNote(loc?[]:shops.length?shops:['Amazon']),'m'))}
+ else if(loc){const url='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(i.name+' '+placeText(i)),a=el('a',{className:'link',target:'_blank',rel:'noopener noreferrer',textContent:'Find on Google Maps ↗',href:url});a.onclick=()=>clicked(i,'Google Maps');add(a,txt(paidNote([]),'m'))}
+ else{const l=buyLink(i,'Buy it now');add(l?l.slice(0,2):txt('No store link yet. We only link to the exact product.','m nolink'))}
  add(h2('Reviews'));
  const rv=i.reviews.filter(r=>!S.hidden[r.id]&&!(r.uid&&blocked(r.uid))).sort((a,b)=>(b.up+(S.ups[b.id]?1:0))-(a.up+(S.ups[a.id]?1:0)));
  if(!rv.length)add(txt('No reviews yet. Be the first.','m'));
@@ -896,7 +894,8 @@ function authView(add){const a=V.auth||'welcome',back=backBar(()=>go({auth:backT
    if(mailed)recovery=(await useMailed()).access_token;
    await api('/auth/v1/user',{password:p1.value},'PUT',recovery);recovery=null;go({auth:'signin'})}))}}
 
-const RETAIL={Amazon:'https://www.amazon.com/s?k=',Walmart:'https://www.walmart.com/search?q=',Target:'https://www.target.com/s?searchTerm=','Best Buy':'https://www.bestbuy.com/site/searchpage.jsp?st='};
+/* Exact product pages only. A store search can show a different product, so there is no search link anywhere: no exact page, no buy button. */
+const EXACT=new Map,exactUrl=i=>{const a=!isLoc(i)&&EXACT.get(shelfKey(i));return a&&/^[A-Z0-9]{10}$/.test(a)?'https://www.amazon.com/dp/'+a+'?psc=1':''},canBuy=i=>!!exactUrl(i)&&i.c!==CAR&&i.c!==MOTO&&i.c!=='Restaurants'&&!restricted(i.c,i.s);
 function prefsView(add){const p=S.prefs||{},cats=new Set(p.cats),shops=new Set(p.shops);
  const chips=(list,set,label)=>el('div',{className:'row'},list.map(x=>{const b=btn(label?label(x):x,()=>{set.has(x)?set.delete(x):set.add(x);b.className=set.has(x)?'on':'';b.ariaPressed=set.has(x)},set.has(x)?'on':'');return b}));
  const brands=el('input',{placeholder:'e.g. KONG, Yeti, DeWalt',ariaLabel:'Preferred brands',value:p.brands||'',maxLength:200}),
@@ -904,7 +903,7 @@ function prefsView(add){const p=S.prefs||{},cats=new Set(p.cats),shops=new Set(p
   g=places({country:S.country||'US',state:S.state,city:S.city},false);
  const done=keepIt=>{if(keepIt){S.prefs={cats:[...cats],shops:[...shops],brands:brands.value.trim(),budget:budget.value.replace(/[^0-9.]/g,'')};S.state=g.state;S.city=g.city.value.trim();S.country=g.state||S.city||g.country!=='US'?g.country:'';V.max=S.prefs.budget}if(S.user)S.user.onboarded=true;save();go({tab:V.tab==='prefs'?'settings':'home'})};
  add(V.tab==='prefs'&&backBar(()=>go({tab:'settings'})),h2('Your preferences'),txt('All optional. You can change these later.','m'),btn(document.documentElement.dataset.theme==='light'?'Use dark mode':'Use light mode',()=>{S.theme=document.documentElement.dataset.theme==='light'?'dark':'light';save();setTheme();draw()},'wfull gap'),
-  h2('Favorite categories'),chips(Object.keys(CATS),cats),h2('Brands you like'),brands,h2('Usual budget per item ($)'),budget,h2('Where you like to shop'),chips(Object.keys(RETAIL),shops),h2('Your area'),...g.all,
+  h2('Favorite categories'),chips(Object.keys(CATS),cats),h2('Brands you like'),brands,h2('Usual budget per item ($)'),budget,h2('Your area'),...g.all,
   btn('Save preferences',()=>done(true),'buy wfull'),btn('Skip for now',()=>done(false),'wfull gap'))}
 
 function avatar(){return S.user.photo?el('img',{src:S.user.photo,alt:'Your profile picture',className:'avatar'}):el('div',{className:'avatar',textContent:S.user.username[0].toUpperCase()})}
@@ -1059,7 +1058,7 @@ const PLACES={};
 /* Exact names. names.json holds what the catalog check found: the exact maker and model for a listing that had a general name, what a photo really shows,
    which photos show something else, and listings nobody could identify (kept with their votes, but not shown). Votes stay with the listing: its old name is still its key. */
 let FIX=null;const shelfKey=i=>(i.c+'|'+i.s+'|'+oldName(i)).toLowerCase();
-function addNames(d){if(!d||!d.r)return;FIX=d;PLAIN=new Set((d.w||'').split(' ').filter(Boolean));SCENE=new Set((d.s||'').split(' ').filter(Boolean));const have=new Map();for(const i of S.items)if(!i.city)have.set(shelfKey(i),i);
+function addNames(d){if(!d||!d.r)return;FIX=d;EXACT.clear();for(const k in d.buy||{})EXACT.set(k,d.buy[k]);PLAIN=new Set((d.w||'').split(' ').filter(Boolean));SCENE=new Set((d.s||'').split(' ').filter(Boolean));const have=new Map();for(const i of S.items)if(!i.city)have.set(shelfKey(i),i);
  for(const[c,s,name,ph,brand]of d.n||[]){if(!CATS[c])continue;const k=(c+'|'+s+'|'+name).toLowerCase();let i=have.get(k);if(!i){i={id:'cat|'+c+'|'+s+'|'+name,c,s,name,price:'',state:'',city:'',reviews:[]};S.items.push(i);have.set(k,i)}if(ph)i.ph=ph;i.brand=brand;i.r0=1}
  for(const i of S.items){if(i.city||isLoc(i))continue;const k=shelfKey(i),n=d.r[k];if(n&&n!==i.name){i.k0=oldName(i);i.name=n;HAY.delete(i)}
   i.off=!!d.x[k];i.bad=d.m[k]||'';i.shown=d.v[k]||'';if(d.p[k])i.ph=d.p[k];if(d.b[k])i.brand=d.b[k]}
@@ -1068,7 +1067,7 @@ function addList(d){const have=new Map();for(const i of S.items)if(!i.city)have.
  for(const[c,s,from,names,tint]of d.b)names.split('|').forEach((name,k)=>{const key=(c+'|'+s+'|'+name).toLowerCase();let i=have.get(key);
   if(!i){i={id:'cat|'+c+'|'+s+'|'+name,c,s,name,price:'',state:'',city:'',reviews:[]};S.items.push(i);have.set(key,i)}i.ph=from+k;i.r0=k;i.tint=tint.substr(k*7,7)});
  Object.assign(PLACES,d.p||{});BIG.ready=true;BIG.at++;deckMemo={}}
-const listReady=(async()=>{for(let k=0;k<3;k++)try{const [r,f]=await Promise.all([fetch('/products.json?v='+LISTV),fetch('/names.json?v='+LISTV+'k3')]);if(!r.ok||!f.ok)throw 0;const d=await r.json(),x=await f.json();addList(d);addNames(x);const typing=[...document.querySelectorAll('textarea,input')].some(t=>t===document.activeElement&&t.value);if(!typing)draw();else if(V.q)document.querySelector('.find')?.dispatchEvent(new Event('input'));return true}catch(e){await new Promise(r=>setTimeout(r,1500*(k+1)))}return false})();
+const listReady=(async()=>{for(let k=0;k<3;k++)try{const [r,f]=await Promise.all([fetch('/products.json?v='+LISTV),fetch('/names.json?v='+LISTV+'k5')]);if(!r.ok||!f.ok)throw 0;const d=await r.json(),x=await f.json();addList(d);addNames(x);const typing=[...document.querySelectorAll('textarea,input')].some(t=>t===document.activeElement&&t.value);if(!typing)draw();else if(V.q)document.querySelector('.find')?.dispatchEvent(new Event('input'));return true}catch(e){await new Promise(r=>setTimeout(r,1500*(k+1)))}return false})();
 /* quick ways to find an item in a long list */
 let IDS={},KEYS={};const idMap=()=>{if(IDS.a!==S.items||IDS.n!==S.items.length)IDS={a:S.items,n:S.items.length,m:new Map(S.items.map(i=>[i.id,i]))};return IDS.m};
 const byKey=k=>{if(KEYS.a!==S.items||KEYS.n!==S.items.length)KEYS={a:S.items,n:S.items.length,m:new Map(S.items.map(i=>[keyOf(i),i]))};return KEYS.m.get(k)};
@@ -1154,8 +1153,8 @@ function feedList(){const all=pool().filter(i=>!isLoc(i)&&photoOf(i)),day=dayKey
  const first=(x,y)=>x[0]-y[0]||x[1]-y[1]||x[2]-y[2],list=[];for(let k=0,on=[...by].map(([c,a])=>[c,a.sort(first)]);on.length;k++){list.push(...on.map(([c,a])=>[a[k][0],0,hash(k+day+c),a[k][3]]).sort(first));on=on.filter(l=>l[1].length>k+1)}
  const deck=[...list.filter(x=>!x[0]),...list.filter(x=>x[0])].map(x=>x[3]);deckMemo={key,list:deck};return deck}
 /* the buy button on the Vote screen: same tap counting as on the product page. The note must sit right by it: it names the store and says we earn. */
-function buyLink(i,label){if(i.c===CAR||i.c===MOTO||i.c==='Restaurants'||isLoc(i)||restricted(i.c,i.s))return null;const store=((S.prefs||{}).shops||[]).find(x=>RETAIL[x]&&(AFFILIATE[x]||!Object.keys(AFFILIATE).length))||Object.keys(AFFILIATE)[0]||'Amazon',url=RETAIL[store]+encodeURIComponent(i.name),paid=!!AFFILIATE[store];
- const a=el('a',{className:'link',target:'_blank',rel:(paid?'sponsored ':'')+'noopener noreferrer',textContent:(label||'Find it on '+store)+' ↗',href:shopLink(store,url,tapCode())});a.onclick=()=>{const code=tapCode();a.href=shopLink(store,url,code);clicked(i,store,code)};
+function buyLink(i,label){if(!canBuy(i))return null;const store='Amazon',url=exactUrl(i),paid=!!AFFILIATE[store];
+ const a=el('a',{className:'link',target:'_blank',rel:(paid?'sponsored ':'')+'noopener noreferrer',textContent:(label||'Buy it now')+' ↗',href:shopLink(store,url,tapCode())});a.onclick=()=>{const code=tapCode();a.href=shopLink(store,url,code);clicked(i,store,code)};
  return[a,txt('Opens '+store+'. '+paidNote([store]),'m'),'Opens '+store+'.'+(paid?' We earn from qualifying purchases.':''),'Opens '+store+'. '+paidNote([store]).split('. ')[0].replace(/\.?$/,'.')]}
 function tryCard(i){return el('div',{className:'card try center'},el('b',{textContent:'Haven’t tried '+i.name+'?'}),txt('Might you want to buy it? Then you can try it and come back to review it.','m'),(buyLink(i)||[]).slice(0,2),
  el('div',{className:'row',style:'justify-content:center'},btn(S.saved[i.id]?'★ Saved for later':'☆ Save for later',()=>{if(!member())return join();S.saved[i.id]=!S.saved[i.id];save();interest(i,'save',S.saved[i.id]);draw()},S.saved[i.id]?'on':''),btn('No thanks',()=>{YN.tried='';draw()})))}
@@ -1649,7 +1648,7 @@ async function loadGifts(ids){if(!CFG.gifts||!ids.length)return;try{for(const g 
 
 /* the big-screen look. Phones and tablets skip it */
 /* stage.js holds the neon Vote screen and the layout for computers. Phones fetch it quietly once the opening is over; without it, the plain Vote screen above still works. */
-{const plain=voteView;let on=0,t0=0;const load=()=>{if(on)return;on=1;t0=Date.now();document.head.append(el('script',{src:'stage.js?v=6',onerror:()=>{on=2;if(V.tab==='vote')draw()}}))},later=()=>document.getElementById('splash')?setTimeout(later,400):load();
+{const plain=voteView;let on=0,t0=0;const load=()=>{if(on)return;on=1;t0=Date.now();document.head.append(el('script',{src:'stage.js?v=7',onerror:()=>{on=2;if(V.tab==='vote')draw()}}))},later=()=>document.getElementById('splash')?setTimeout(later,400):load();
  voteView=add=>{load();const w=4000-(Date.now()-t0);if(on===1&&w>0){add(logoTitle('Yay or Nay?'),txt('Loading…','m center'));setTimeout(()=>{if(V.tab==='vote'&&app.textContent.includes('Loading'))draw()},w+50);return}plain(add)};
  if(matchMedia('(min-width:1000px) and (hover:hover)').matches||opt('start')==='vote')load();else addEventListener('load',()=>setTimeout(later,900))}
 {const a=new URLSearchParams(location.hash.slice(1));V.ref=(a.get('ref')||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12);V.link=a.get('item')||'';if(V.ref||V.link)history.replaceState(null,'',location.pathname+location.search);if(V.ref&&!S.user){V.auth='signup';invited(V.ref)}}if(live())resume().then(()=>{loadTrending();countVisit();loadAbout();loadCfg()});else draw();
